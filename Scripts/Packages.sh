@@ -45,6 +45,22 @@ UPDATE_PACKAGE() {
 # UPDATE_PACKAGE "OpenAppFilter" "destan19/OpenAppFilter" "master" "" "custom_name1 custom_name2"
 # UPDATE_PACKAGE "open-app-filter" "destan19/OpenAppFilter" "master" "" "luci-app-appfilter oaf" 这样会把原有的open-app-filter，luci-app-appfilter，oaf相关组件删除，不会出现coremark错误。
 
+#把包目录里的文本文件从 CRLF 转成 LF
+#国内不少仓库在 Windows 下提交，Makefile 带 \r 会让 PKG_VERSION 变成 "v0.5.26\r"、
+#LUCI_DEPENDS 末项变成 "+ttyd\r"，init.d/postinst 的 shebang 变成 "#!/bin/sh\r" 而无法执行。
+#只处理明确的文本文件，png/jpg/字体等二进制保持原样。
+FIX_CRLF() {
+	local DIR="$1"
+	[ -d "$DIR" ] || return 0
+	find "$DIR" -type f \
+		\( -name 'Makefile' -o -name '*.mk' -o -name '*.lua' -o -name '*.uc' \
+		-o -name '*.htm' -o -name '*.html' -o -name '*.js' -o -name '*.css' -o -name '*.svg' \
+		-o -name '*.json' -o -name '*.po' -o -name '*.pot' -o -name '*.sh' -o -name '*.md' \
+		-o -name '*.lst' -o -name '*.conf' -o -name '*.init' -o -name '*.service' \
+		-o -name 'postinst' -o -name 'prerm' -o -name 'dockerman' -o -name 'dockerd' \) \
+		-exec sed -i 's/\r$//' {} +
+}
+
 # UPDATE_PACKAGE "包名" "项目地址" "项目分支" "pkg，可选，从大杂烩中单独提取包名插件"
 UPDATE_PACKAGE "argon" "sbwml/luci-theme-argon" "openwrt-25.12"
 UPDATE_PACKAGE "aurora" "eamonxg/luci-theme-aurora" "master"
@@ -99,6 +115,8 @@ UPDATE_PACKAGE "lucky" "gdy666/luci-app-lucky" "main"
 #VIKINGYFY/packages 里的 luci-app-homeproxy 面向 sing-box 1.15，配 1.14.x 会因配置 schema 变化启动失败
 rm -rf ./package/packages/luci-app-homeproxy
 UPDATE_PACKAGE "luci-app-homeproxy" "xchxtom/luci-app-homeproxy" "luci-app-homeproxy-singbox1.14.4"
+#同一作者习惯 Windows 行尾，顺手归一，避免 Makefile/.prepare.sh 带 \r 在编译期报错
+FIX_CRLF ./package/luci-app-homeproxy
 
 #sing-box 固定到 1.14.4，与上面的 homeproxy 分支配套
 SING_BOX_DIR="./package/packages/sing-box"
@@ -161,12 +179,24 @@ if git clone --depth=1 --single-branch --branch main https://github.com/xchxtom/
 	cp -rf "$DOCKERMAN_SRC/applications/luci-app-dockerman" ./package/luci-app-dockerman
 	rm -rf "$DOCKERMAN_SRC"
 
-	#该 Makefile 自带 PKG_VERSION，且 include 已是 $(TOPDIR)/feeds/luci/luci.mk 绝对路径，无需再修补
+	#该仓库在 Windows 下开发，文本文件全部是 CRLF，必须先归一为 LF
+	FIX_CRLF ./package/luci-app-dockerman
+	echo "luci-app-dockerman CRLF -> LF done"
+
+	#上游若改回相对 include，复制到 package/ 下会失效，统一改成绝对路径
+	sed -i 's#^include \.\./\.\./luci\.mk$#include $(TOPDIR)/feeds/luci/luci.mk#' ./package/luci-app-dockerman/Makefile
+
 	if [ -f ./package/luci-app-dockerman/Makefile ] &&
-		grep -q '^include \$(TOPDIR)/feeds/luci/luci.mk$' ./package/luci-app-dockerman/Makefile; then
+		grep -q 'luci\.mk' ./package/luci-app-dockerman/Makefile &&
+		grep -q '^PKG_VERSION:=' ./package/luci-app-dockerman/Makefile; then
+		if grep -q $'\r' ./package/luci-app-dockerman/Makefile; then
+			echo "::warning title=dockerman CRLF::Makefile 仍含 CRLF，上游可能改了文件名，请补充 FIX_CRLF 规则"
+		fi
 		echo "luci-app-dockerman (compose) imported: $(grep -m1 '^PKG_VERSION:=' ./package/luci-app-dockerman/Makefile)"
 	else
-		echo "luci-app-dockerman 导入失败，Makefile 不完整"
+		echo "luci-app-dockerman 导入失败，产出诊断信息："
+		ls -la ./package/luci-app-dockerman || true
+		head -n 20 ./package/luci-app-dockerman/Makefile 2>/dev/null | cat -A || true
 		exit 1
 	fi
 else
