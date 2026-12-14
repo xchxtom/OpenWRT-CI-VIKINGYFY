@@ -1,0 +1,55 @@
+﻿2026-11-17T10:17:14.6720189Z ##[group]Run cd ./wrt/
+2026-11-17T10:17:14.6720462Z [36;1mcd ./wrt/[0m
+2026-11-17T10:17:14.6720885Z [36;1m[0m
+2026-11-17T10:17:14.6721201Z [36;1m#iStore / iStoreX 官方源[0m
+2026-11-17T10:17:14.6721721Z [36;1mgrep -q 'src-git istore ' feeds.conf.default || echo 'src-git istore https://github.com/linkease/istore.git;main' >> feeds.conf.default[0m
+2026-11-17T10:17:14.6722423Z [36;1mgrep -q 'src-git nas ' feeds.conf.default || echo 'src-git nas https://github.com/linkease/nas-packages.git;master' >> feeds.conf.default[0m
+2026-11-17T10:17:14.6723145Z [36;1mgrep -q 'src-git nas_luci ' feeds.conf.default || echo 'src-git nas_luci https://github.com/linkease/nas-packages-luci.git;main' >> feeds.conf.default[0m
+2026-11-17T10:17:14.6723676Z [36;1m[0m
+2026-11-17T10:17:14.6723914Z [36;1mecho "======================="[0m
+2026-11-17T10:17:14.6724215Z [36;1mcat feeds.conf.default[0m
+2026-11-17T10:17:14.6724461Z [36;1mecho "======================="[0m
+2026-11-17T10:17:14.6744623Z shell: /usr/bin/bash -e {0}
+2026-11-17T10:17:14.6744989Z env:
+2026-11-17T10:17:14.6747096Z   GITHUB_TOKEN: ***
+2026-11-17T10:17:14.6747319Z   WRT_CONFIG: MEDIATEK-WIFI-NO
+2026-11-17T10:17:14.6747605Z   WRT_THEME: vantage
+2026-11-17T10:17:14.6747824Z   WRT_NAME: OWRT
+2026-11-17T10:17:14.6748040Z   WRT_SSID: OWRT
+2026-11-17T10:17:14.6748255Z   WRT_WORD: 12345678
+2026-11-17T10:17:14.6748492Z   WRT_IP: 192.168.10.1
+2026-11-17T10:17:14.6748753Z   WRT_PW: 无
+2026-11-17T10:17:14.6749015Z   WRT_REPO: https://github.com/VIKINGYFY/immortalwrt.git
+2026-11-17T10:17:14.6749316Z   WRT_BRANCH: owrt
+2026-11-17T10:17:14.6749559Z   WRT_SOURCE: VIKINGYFY/immortalwrt
+2026-11-17T10:17:14.6749812Z   WRT_PACKAGE: 
+2026-11-17T10:17:14.6750062Z   WRT_TEST: false
+2026-11-17T10:17:14.6750276Z   WRT_DOCKER: all
+2026-11-17T10:17:14.6750714Z   WRT_INFO: VIKINGYFY
+2026-11-17T10:17:14.6751004Z   WRT_MARK: xchxtom
+2026-11-17T10:17:14.6751248Z   WRT_DATE: 26.11.17-18.17.11
+2026-11-17T10:17:14.6751588Z   WRT_CACHE_PREFIX: wrt-VIKINGYFY-immortalwrt-owrt-mediatek-filogic
+2026-11-17T10:17:14.6751946Z   WRT_CACHE_TARGET: mediatek-filogic
+2026-11-17T10:17:14.6752197Z   WRT_SUBTARGET: filogic
+2026-11-17T10:17:14.6752448Z   WRT_TARGET: mediatek
+2026-11-17T10:17:14.6752671Z   WRT_WIFI: WIFI-NO
+2026-11-17T10:17:14.6752899Z   WRT_KVER: none
+2026-11-17T10:17:14.6753167Z   WRT_LIST: none
+2026-11-17T10:17:14.6753412Z   WRT_HASH: fdb0dfb367bd50bc8773be63d227695bfeaf55d1
+2026-11-17T10:17:14.6753928Z   WRT_CACHE_KEY: wrt-VIKINGYFY-immortalwrt-owrt-mediatek-filogic-fdb0dfb367bd50bc8773be63d227695bfeaf55d1
+2026-11-17T10:17:14.6754392Z ##[endgroup]
+2026-11-17T10:17:14.6816911Z =======================
+2026-11-17T10:17:14.6836541Z src-git packages https://github.com/immortalwrt/packages.git
+2026-11-17T10:17:14.6837226Z src-git luci https://github.com/immortalwrt/luci.git
+2026-11-17T10:17:14.6837733Z src-git routing https://github.com/VIKINGYFY/routing.git
+2026-11-17T10:17:14.6838202Z src-git telephony https://github.com/VIKINGYFY/telephony.git
+2026-11-17T10:17:14.6838616Z src-git video https://github.com/openwrt/video.git
+2026-11-17T10:17:14.6838989Z src-git pon_drivers https://github.com/pbs05/openwrt-pon-drivers.git
+2026-11-17T10:17:14.6839444Z src-git pon_userspace https://github.com/pbs05/openwrt-pon-userspace.git
+2026-11-17T10:17:14.6840150Z #src-git targets https://github.com/openwrt/targets.git
+2026-11-17T10:17:14.6840708Z #src-git oldpackages http://git.openwrt.org/packages.git
+2026-11-17T10:17:14.6841110Z #src-link custom /usr/src/openwrt/custom-feed
+2026-11-17T10:17:14.6841443Z src-git istore https://github.com/linkease/istore.git;main
+2026-11-17T10:17:14.6841826Z src-git nas https://github.com/linkease/nas-packages.git;master
+2026-11-17T10:17:14.6842231Z src-git nas_luci https://github.com/linkease/nas-packages-luci.git;main
+2026-11-17T10:17:14.6842574Z =======================

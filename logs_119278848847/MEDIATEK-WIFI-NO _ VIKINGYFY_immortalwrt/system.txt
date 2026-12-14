@@ -1,0 +1,14 @@
+2026-11-17T10:15:29.5750000Z Requested labels: ubuntu-latest
+2026-11-17T10:15:29.5750000Z Job defined at: xchxtom/OpenWRT-CI-VIKINGYFY/.github/workflows/WRT-CORE.yml@refs/heads/main
+2026-11-17T10:15:29.5750000Z Reusable workflow chain:
+2026-11-17T10:15:29.5750000Z xchxtom/OpenWRT-CI-VIKINGYFY/.github/workflows/MTK-ALL.yml@refs/heads/main (978aa727fca4070582c810cf80ab9a9561a6f6bc)
+2026-11-17T10:15:29.5750000Z -> xchxtom/OpenWRT-CI-VIKINGYFY/.github/workflows/WRT-CORE.yml@refs/heads/main (978aa727fca4070582c810cf80ab9a9561a6f6bc)
+2026-11-17T10:15:29.5750000Z Waiting for a runner to pick up this job...
+2026-11-17T10:15:29.5770000Z Evaluating config.if
+2026-11-17T10:15:29.5770000Z Evaluating: success()
+2026-11-17T10:15:29.5770000Z Result: true
+2026-11-17T10:15:29.5770000Z Evaluating config.MEDIATEK-WIFI-NO_VIKINGYF.core.if
+2026-11-17T10:15:29.5770000Z Evaluating: success()
+2026-11-17T10:15:29.5770000Z Result: true
+2026-11-17T10:15:29.9390000Z Job is waiting for a hosted runner to come online.
+2026-11-17T10:15:29.9390000Z Job is about to start running on the hosted runner: GitHub Actions 1000000346

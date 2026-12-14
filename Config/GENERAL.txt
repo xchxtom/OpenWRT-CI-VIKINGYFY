@@ -142,12 +142,26 @@ CONFIG_SING_BOX_BUILD_QUIC=y
 CONFIG_SING_BOX_BUILD_REALITY_SERVER=y
 CONFIG_SING_BOX_BUILD_UTLS=y
 CONFIG_SING_BOX_BUILD_WIREGUARD=y
-CONFIG_PACKAGE_luci-app-tailscale=y
+#Lucky 内网穿透/反向代理
+CONFIG_PACKAGE_lucky=y
+CONFIG_PACKAGE_luci-app-lucky=y
+CONFIG_PACKAGE_luci-i18n-lucky-zh-cn=y
+#Tailscale 组网（源码中实际包名为 luci-app-tailscale-community）
+CONFIG_PACKAGE_tailscale=y
+CONFIG_PACKAGE_luci-app-tailscale-community=y
+CONFIG_PACKAGE_luci-i18n-tailscale-community-zh-cn=y
 CONFIG_PACKAGE_luci-app-homebox=y
 CONFIG_PACKAGE_luci-theme-argon=y
 CONFIG_PACKAGE_luci-app-argon-config=y
+#OpenVPN 客户端
+CONFIG_PACKAGE_openvpn-openssl=y
 CONFIG_PACKAGE_luci-app-openvpn=y
 CONFIG_PACKAGE_luci-i18n-openvpn-zh-cn=y
+#EasyTier 组网
+CONFIG_PACKAGE_easytier=y
+CONFIG_EASYTIER_INCLUDE_WEBCONSOLE=y
+CONFIG_PACKAGE_luci-app-easytier=y
+CONFIG_PACKAGE_luci-i18n-easytier-zh-cn=y
 CONFIG_PACKAGE_luci-app-sqm=y
 CONFIG_PACKAGE_kmod-sched-connmark=y
 CONFIG_PACKAGE_luci-i18n-sqm-zh-cn=y
@@ -155,7 +169,9 @@ CONFIG_PACKAGE_sqm-scripts=y
 CONFIG_PACKAGE_sqm-scripts-nss=y
 CONFIG_PACKAGE_chinadns-ng=y
 CONFIG_PACKAGE_unzip=y
+#Docker 管理界面：使用 xchxtom/luci-dockerman-compose（带 Compose 编排页），编译前由 Packages.sh 替换源码
 CONFIG_PACKAGE_luci-app-dockerman=y
+CONFIG_PACKAGE_luci-i18n-dockerman-zh-cn=y
 #iStore 软件中心与 iStoreX 首页
 CONFIG_PACKAGE_luci-app-store=y
 CONFIG_PACKAGE_luci-app-istorex=y

@@ -92,6 +92,108 @@ UPDATE_PACKAGE "mt5700m" "LianXia233/luci-app-mt5700m" "main"
 UPDATE_PACKAGE "netmonitor" "LianXia233/luci-app-netmonitor" "main"
 UPDATE_PACKAGE "qmodem-generic" "LianXia233/luci-app-qmodem-generic" "main"
 
+#Lucky：仓库同时提供 lucky 二进制与 LuCI 界面
+UPDATE_PACKAGE "lucky" "gdy666/luci-app-lucky" "main"
+
+#HomeProxy：改用适配 sing-box 1.14.4 的分支
+#VIKINGYFY/packages 里的 luci-app-homeproxy 面向 sing-box 1.15，配 1.14.x 会因配置 schema 变化启动失败
+rm -rf ./package/packages/luci-app-homeproxy
+UPDATE_PACKAGE "luci-app-homeproxy" "xchxtom/luci-app-homeproxy" "luci-app-homeproxy-singbox1.14.4"
+
+#sing-box 固定到 1.14.4，与上面的 homeproxy 分支配套
+SING_BOX_DIR="./package/packages/sing-box"
+SING_BOX_MAKEFILE="$SING_BOX_DIR/Makefile"
+SING_BOX_VERSION="1.14.4"
+SING_BOX_HASH="0958ccd23b1ea9a141d715d15478b1e040fd04bcca19d8ff5529636b1b753e18"
+
+if [ -f "$SING_BOX_MAKEFILE" ]; then
+	echo -e "\nsing-box version pin to $SING_BOX_VERSION"
+	sed -i "s/^PKG_UPSTREAM_VERSION:=.*/PKG_UPSTREAM_VERSION:=$SING_BOX_VERSION/" "$SING_BOX_MAKEFILE"
+	sed -i "s/^PKG_HASH:=.*/PKG_HASH:=$SING_BOX_HASH/" "$SING_BOX_MAKEFILE"
+
+	if grep -q "^PKG_UPSTREAM_VERSION:=$SING_BOX_VERSION$" "$SING_BOX_MAKEFILE" && grep -q "^PKG_HASH:=$SING_BOX_HASH$" "$SING_BOX_MAKEFILE"; then
+		echo "sing-box pinned: $(grep -m1 '^PKG_UPSTREAM_VERSION:=' "$SING_BOX_MAKEFILE")"
+	else
+		echo "sing-box 版本固定失败，请检查 $SING_BOX_MAKEFILE"
+		exit 1
+	fi
+else
+	echo "sing-box 源码目录不存在：$SING_BOX_DIR"
+	exit 1
+fi
+
+#OpenVPN 客户端界面：immortalwrt/luci 已移除 luci-app-openvpn，从 openwrt/luci 24.10 分支单独提取
+OPENVPN_SRC="./.luci-openvpn-src"
+rm -rf "$OPENVPN_SRC" ./package/luci-app-openvpn
+if git clone --depth=1 --single-branch --branch openwrt-24.10 https://github.com/openwrt/luci.git "$OPENVPN_SRC"; then
+	cp -rf "$OPENVPN_SRC/applications/luci-app-openvpn" ./package/luci-app-openvpn
+	rm -rf "$OPENVPN_SRC"
+
+	#luci.mk 用 git 提交时间生成版本号，脱离仓库后需显式指定
+	sed -i 's#^include \$(TOPDIR)/rules.mk$#include $(TOPDIR)/rules.mk\n\nPKG_VERSION:=24.10\nPKG_RELEASE:=1#' ./package/luci-app-openvpn/Makefile
+	#原 Makefile 依赖 feeds/luci 的相对路径，移到 package/ 后改为绝对引用
+	sed -i 's#include ../../luci.mk#include $(TOPDIR)/feeds/luci/luci.mk#' ./package/luci-app-openvpn/Makefile
+
+	if grep -q "^PKG_VERSION:=24.10$" ./package/luci-app-openvpn/Makefile && grep -q "^include \$(TOPDIR)/feeds/luci/luci.mk$" ./package/luci-app-openvpn/Makefile; then
+		echo "luci-app-openvpn imported from openwrt/luci openwrt-24.10"
+	else
+		echo "luci-app-openvpn 导入后修补失败"
+		exit 1
+	fi
+else
+	echo "luci-app-openvpn 克隆失败"
+	exit 1
+fi
+
+#Docker 管理界面：替换为带 Compose 编排的版本（xchxtom/luci-dockerman-compose）
+#feeds/luci 自带的 luci-app-dockerman 是 ucode 架构、没有 compose 页面，包名又完全相同，
+#不删掉会被 buildroot 扫到并和本地包互相覆盖（谁先生效取决于扫描顺序），必须连同 feed 链接一起清掉
+rm -rf ./feeds/*/applications/luci-app-dockerman \
+	./feeds/*/*/luci-app-dockerman \
+	./feeds/*/*/*/luci-app-dockerman \
+	./package/feeds/*/luci-app-dockerman \
+	./package/luci-app-dockerman
+
+DOCKERMAN_SRC="./.luci-dockerman-src"
+rm -rf "$DOCKERMAN_SRC"
+if git clone --depth=1 --single-branch --branch main https://github.com/xchxtom/luci-dockerman-compose.git "$DOCKERMAN_SRC"; then
+	#仓库采用标准 applications/<包名> 布局
+	cp -rf "$DOCKERMAN_SRC/applications/luci-app-dockerman" ./package/luci-app-dockerman
+	rm -rf "$DOCKERMAN_SRC"
+
+	#该 Makefile 自带 PKG_VERSION，且 include 已是 $(TOPDIR)/feeds/luci/luci.mk 绝对路径，无需再修补
+	if [ -f ./package/luci-app-dockerman/Makefile ] &&
+		grep -q '^include \$(TOPDIR)/feeds/luci/luci.mk$' ./package/luci-app-dockerman/Makefile; then
+		echo "luci-app-dockerman (compose) imported: $(grep -m1 '^PKG_VERSION:=' ./package/luci-app-dockerman/Makefile)"
+	else
+		echo "luci-app-dockerman 导入失败，Makefile 不完整"
+		exit 1
+	fi
+else
+	echo "luci-dockerman-compose 克隆失败"
+	exit 1
+fi
+
+#确认关键插件源码目录就位
+for DIR in ./package/luci-app-lucky/luci-app-lucky ./package/luci-app-lucky/lucky \
+	./package/luci-app-easytier/luci-app-easytier ./package/luci-app-easytier/easytier \
+	./package/luci-app-homeproxy ./package/luci-app-openvpn ./package/luci-app-dockerman \
+	./package/packages/sing-box; do
+	if [ -f "$DIR/Makefile" ]; then
+		echo "OK: $DIR"
+	else
+		echo "MISSING: $DIR"
+	fi
+done
+
+#luci-app-dockerman 全局必须唯一，否则 buildroot 会警告重复包、并可能用回 feeds 里的旧界面
+DOCKERMAN_HITS=$(find ./package ./feeds -maxdepth 5 -type d -name "luci-app-dockerman" 2>/dev/null)
+echo "luci-app-dockerman 源码位置："
+echo "${DOCKERMAN_HITS:-（无）}"
+if [ "$(echo "$DOCKERMAN_HITS" | grep -c .)" -ne 1 ]; then
+	echo "警告：luci-app-dockerman 源码不唯一，可能出现重复包或用到旧版界面"
+fi
+
 #更新软件包版本
 UPDATE_VERSION() {
 	local PKG_NAME=$1

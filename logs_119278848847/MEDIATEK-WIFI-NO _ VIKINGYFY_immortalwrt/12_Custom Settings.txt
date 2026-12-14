@@ -1,0 +1,109 @@
+﻿2026-11-17T10:18:19.5587384Z ##[group]Run cd ./wrt/
+2026-11-17T10:18:19.5587617Z [36;1mcd ./wrt/[0m
+2026-11-17T10:18:19.5587781Z [36;1m[0m
+2026-11-17T10:18:19.5587964Z [36;1mif [[ "${WRT_CONFIG,,}" == *"test"* ]]; then[0m
+2026-11-17T10:18:19.5588263Z [36;1m  cat $GITHUB_WORKSPACE/Config/$WRT_CONFIG.txt >> .config[0m
+2026-11-17T10:18:19.5588512Z [36;1melse[0m
+2026-11-17T10:18:19.5588805Z [36;1m  cat $GITHUB_WORKSPACE/Config/$WRT_CONFIG.txt $GITHUB_WORKSPACE/Config/GENERAL.txt >> .config[0m
+2026-11-17T10:18:19.5589130Z [36;1mfi[0m
+2026-11-17T10:18:19.5589276Z [36;1m[0m
+2026-11-17T10:18:19.5589457Z [36;1m$GITHUB_WORKSPACE/Scripts/Settings.sh[0m
+2026-11-17T10:18:19.5589698Z [36;1m$GITHUB_WORKSPACE/Scripts/Docker.sh[0m
+2026-11-17T10:18:19.5589972Z [36;1m$GITHUB_WORKSPACE/.github/scripts/prepare-build-host.sh[0m
+2026-11-17T10:18:19.5590224Z [36;1m[0m
+2026-11-17T10:18:19.5590430Z [36;1mmake defconfig -j$(nproc) && make clean -j$(nproc)[0m
+2026-11-17T10:18:19.5610165Z shell: /usr/bin/bash -e {0}
+2026-11-17T10:18:19.5610702Z env:
+2026-11-17T10:18:19.5612634Z   GITHUB_TOKEN: ***
+2026-11-17T10:18:19.5612816Z   WRT_CONFIG: MEDIATEK-WIFI-NO
+2026-11-17T10:18:19.5613006Z   WRT_THEME: vantage
+2026-11-17T10:18:19.5613177Z   WRT_NAME: OWRT
+2026-11-17T10:18:19.5613328Z   WRT_SSID: OWRT
+2026-11-17T10:18:19.5613476Z   WRT_WORD: 12345678
+2026-11-17T10:18:19.5613628Z   WRT_IP: 192.168.10.1
+2026-11-17T10:18:19.5613786Z   WRT_PW: 无
+2026-11-17T10:18:19.5613984Z   WRT_REPO: https://github.com/VIKINGYFY/immortalwrt.git
+2026-11-17T10:18:19.5614216Z   WRT_BRANCH: owrt
+2026-11-17T10:18:19.5614384Z   WRT_SOURCE: VIKINGYFY/immortalwrt
+2026-11-17T10:18:19.5614572Z   WRT_PACKAGE: 
+2026-11-17T10:18:19.5614725Z   WRT_TEST: false
+2026-11-17T10:18:19.5614877Z   WRT_DOCKER: all
+2026-11-17T10:18:19.5615036Z   WRT_INFO: VIKINGYFY
+2026-11-17T10:18:19.5615197Z   WRT_MARK: xchxtom
+2026-11-17T10:18:19.5615356Z   WRT_DATE: 26.11.17-18.17.11
+2026-11-17T10:18:19.5615613Z   WRT_CACHE_PREFIX: wrt-VIKINGYFY-immortalwrt-owrt-mediatek-filogic
+2026-11-17T10:18:19.5615913Z   WRT_CACHE_TARGET: mediatek-filogic
+2026-11-17T10:18:19.5616109Z   WRT_SUBTARGET: filogic
+2026-11-17T10:18:19.5616275Z   WRT_TARGET: mediatek
+2026-11-17T10:18:19.5616434Z   WRT_WIFI: WIFI-NO
+2026-11-17T10:18:19.5616585Z   WRT_KVER: none
+2026-11-17T10:18:19.5616732Z   WRT_LIST: none
+2026-11-17T10:18:19.5616919Z   WRT_HASH: fdb0dfb367bd50bc8773be63d227695bfeaf55d1
+2026-11-17T10:18:19.5617332Z   WRT_CACHE_KEY: wrt-VIKINGYFY-immortalwrt-owrt-mediatek-filogic-fdb0dfb367bd50bc8773be63d227695bfeaf55d1
+2026-11-17T10:18:19.5617723Z ##[endgroup]
+2026-11-17T10:18:19.5822145Z 
+2026-11-17T10:18:19.5822894Z [docker] 移除 dockerd 的 iptables / xtables 依赖
+2026-11-17T10:18:19.5845508Z [docker] dockerd/Makefile 已无 iptables 依赖
+2026-11-17T10:18:19.5845729Z 
+2026-11-17T10:18:19.5845879Z [docker] 为 dockerd 启动脚本加入 firewall-backend 选项
+2026-11-17T10:18:19.5898756Z [docker] 启动脚本补丁完成
+2026-11-17T10:18:19.5898946Z 
+2026-11-17T10:18:19.5899056Z [docker] 安装本地包 docker-nft
+2026-11-17T10:18:19.5936073Z [docker] docker-nft 已放入 ./package/docker-nft
+2026-11-17T10:18:19.5936384Z 
+2026-11-17T10:18:19.5936515Z [docker] 写入 Docker 编译配置
+2026-11-17T10:18:19.5956645Z [docker] Docker 配置已追加（WRT_DOCKER=all）
+2026-11-17T10:18:22.5020188Z go version go1.26.11 linux/amd64
+2026-11-17T10:18:22.5023218Z Go bootstrap root: /opt/hostedtoolcache/go/1.26.11/x64
+2026-11-17T10:18:22.5024608Z Host Python PGO: disabled
+2026-11-17T10:18:22.5024865Z BPF LLVM prefix: /usr/lib/llvm-21
+2026-11-17T10:18:22.5180920Z Ubuntu clang version 21.1.8 (6ubuntu1)
+2026-11-17T10:18:22.5181190Z Target: x86_64-pc-linux-gnu
+2026-11-17T10:18:22.5181409Z Thread model: posix
+2026-11-17T10:18:22.5181648Z InstalledDir: /usr/lib/llvm-21/bin
+2026-11-17T10:18:40.6247267Z 
+2026-11-17T10:18:42.6745704Z WARNING: Makefile 'package/feeds/nas/linkeasefull/Makefile' has a dependency on 'linkeasefull-web', which does not exist
+2026-11-17T10:18:42.6868633Z WARNING: Makefile 'package/netspeedtest/luci-app-netspeedtest/Makefile' has a dependency on 'python3-pkg-resources', which does not exist
+2026-11-17T10:18:42.6870150Z WARNING: Makefile 'package/netspeedtest/luci-app-netspeedtest/Makefile' has a dependency on 'python3-email', which does not exist
+2026-11-17T10:18:42.7110352Z WARNING: Makefile 'package/QModem/application/qmodem/Makefile' has a dependency on 'quectel-CM-5G', which does not exist
+2026-11-17T10:18:42.7116645Z WARNING: Makefile 'package/feeds/video/qt6quick/Makefile' has a dependency on 'qt6base-gui', which does not exist
+2026-11-17T10:18:42.7117544Z WARNING: Makefile 'package/feeds/video/qt6quick/Makefile' has a dependency on 'qt6base-opengl', which does not exist
+2026-11-17T10:18:42.7118351Z WARNING: Makefile 'package/feeds/video/qt6quick/Makefile' has a dependency on 'qt6base-test', which does not exist
+2026-11-17T10:18:42.7119131Z WARNING: Makefile 'package/feeds/video/qt6quick/Makefile' has a dependency on 'qt6base-widgets', which does not exist
+2026-11-17T10:18:42.7119926Z WARNING: Makefile 'package/feeds/video/qt6quick/Makefile' has a dependency on 'qt6base-network', which does not exist
+2026-11-17T10:18:42.7121178Z WARNING: Makefile 'package/feeds/video/qt6quick/Makefile' has a dependency on 'qt6base-core', which does not exist
+2026-11-17T10:18:42.7121994Z WARNING: Makefile 'package/feeds/video/qt6quick/Makefile' has a dependency on 'qt6base-network', which does not exist
+2026-11-17T10:18:42.7122813Z WARNING: Makefile 'package/feeds/video/qt6quick/Makefile' has a dependency on 'qt6base-widgets', which does not exist
+2026-11-17T10:18:42.7123637Z WARNING: Makefile 'package/feeds/video/qt6svg/Makefile' has a dependency on 'qt6base-gui', which does not exist
+2026-11-17T10:18:42.7124446Z WARNING: Makefile 'package/feeds/video/qt6svg/Makefile' has a dependency on 'qt6base-widgets', which does not exist
+2026-11-17T10:18:42.7125288Z WARNING: Makefile 'package/QModem/driver/nss/rmnet-nss/Makefile' has a dependency on 'kmod-qca-nss-drv', which does not exist
+2026-11-17T10:18:45.8842692Z feeds/video/frameworks/qt5/qt5base/Config.in:18:error: recursive dependency detected!
+2026-11-17T10:18:45.8843626Z feeds/video/frameworks/qt5/qt5base/Config.in:18:	choice <choice> contains symbol PACKAGE_qt5base-gui
+2026-11-17T10:18:45.8844540Z tmp/.config-package.in:168742:	symbol PACKAGE_qt5base-gui depends on BUILD_qt5base-gui_OPENGL_OPENGLES2
+2026-11-17T10:18:45.8845455Z feeds/video/frameworks/qt5/qt5base/Config.in:23:	symbol BUILD_qt5base-gui_OPENGL_OPENGLES2 is part of choice <choice>
+2026-11-17T10:18:45.8846228Z For a resolution refer to Documentation/kbuild/kconfig-language.rst
+2026-11-17T10:18:45.8846744Z subsection "Kconfig recursive dependency limitations"
+2026-11-17T10:18:45.8847049Z 
+2026-11-17T10:18:45.8963347Z tmp/.config-package.in:123034:error: recursive dependency detected!
+2026-11-17T10:18:45.8963908Z tmp/.config-package.in:123034:	symbol PACKAGE_fwknopd is selected by PACKAGE_luci-app-fwknopd
+2026-11-17T10:18:45.8964392Z tmp/.config-package.in:79656:	symbol PACKAGE_luci-app-fwknopd depends on FWKNOPD_GPG
+2026-11-17T10:18:45.8964844Z feeds/packages/net/fwknop/Config.in:5:	symbol FWKNOPD_GPG depends on PACKAGE_fwknopd
+2026-11-17T10:18:45.8965301Z For a resolution refer to Documentation/kbuild/kconfig-language.rst
+2026-11-17T10:18:45.8965633Z subsection "Kconfig recursive dependency limitations"
+2026-11-17T10:18:45.8965820Z 
+2026-11-17T10:18:45.9207055Z tmp/.config-package.in:152334:error: recursive dependency detected!
+2026-11-17T10:18:45.9207628Z tmp/.config-package.in:152334:	symbol PACKAGE_squeezelite-custom depends on SQUEEZELITE_WMA_ALAC
+2026-11-17T10:18:45.9208153Z tmp/.config-package.in:152424:	symbol SQUEEZELITE_WMA_ALAC depends on PACKAGE_squeezelite-custom
+2026-11-17T10:18:45.9208616Z For a resolution refer to Documentation/kbuild/kconfig-language.rst
+2026-11-17T10:18:45.9208965Z subsection "Kconfig recursive dependency limitations"
+2026-11-17T10:18:45.9209159Z 
+2026-11-17T10:18:45.9298095Z tmp/.config-package.in:146759:error: recursive dependency detected!
+2026-11-17T10:18:45.9298593Z tmp/.config-package.in:146759:	symbol PACKAGE_mihomo-alpha depends on PACKAGE_mihomo-meta
+2026-11-17T10:18:45.9299048Z tmp/.config-package.in:146773:	symbol PACKAGE_mihomo-meta depends on PACKAGE_mihomo-alpha
+2026-11-17T10:18:45.9299833Z For a resolution refer to Documentation/kbuild/kconfig-language.rst
+2026-11-17T10:18:45.9300144Z subsection "Kconfig recursive dependency limitations"
+2026-11-17T10:18:45.9300307Z 
+2026-11-17T10:18:46.2395218Z #
+2026-11-17T10:18:46.2395497Z # configuration written to .config
+2026-11-17T10:18:46.2395714Z #
+2026-11-17T10:18:49.6300419Z  make[1] clean

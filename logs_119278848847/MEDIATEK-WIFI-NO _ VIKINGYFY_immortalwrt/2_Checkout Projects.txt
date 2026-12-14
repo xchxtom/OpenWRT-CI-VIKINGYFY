@@ -1,0 +1,101 @@
+﻿2026-11-17T10:15:35.4231641Z ##[group]Run actions/checkout@main
+2026-11-17T10:15:35.4232550Z with:
+2026-11-17T10:15:35.4232900Z   repository: xchxtom/OpenWRT-CI-VIKINGYFY
+2026-11-17T10:15:35.4234823Z   token: ***
+2026-11-17T10:15:35.4235086Z   ssh-strict: true
+2026-11-17T10:15:35.4235379Z   ssh-user: git
+2026-11-17T10:15:35.4235653Z   persist-credentials: true
+2026-11-17T10:15:35.4235977Z   clean: true
+2026-11-17T10:15:35.4236244Z   sparse-checkout-cone-mode: true
+2026-11-17T10:15:35.4236548Z   fetch-depth: 1
+2026-11-17T10:15:35.4236853Z   fetch-tags: false
+2026-11-17T10:15:35.4237117Z   show-progress: true
+2026-11-17T10:15:35.4237390Z   lfs: false
+2026-11-17T10:15:35.4237632Z   submodules: false
+2026-11-17T10:15:35.4237886Z   set-safe-directory: true
+2026-11-17T10:15:35.4238220Z   allow-unsafe-pr-checkout: false
+2026-11-17T10:15:35.4238635Z env:
+2026-11-17T10:15:35.4240401Z   GITHUB_TOKEN: ***
+2026-11-17T10:15:35.4240882Z   WRT_CONFIG: MEDIATEK-WIFI-NO
+2026-11-17T10:15:35.4241170Z   WRT_THEME: vantage
+2026-11-17T10:15:35.4241470Z   WRT_NAME: OWRT
+2026-11-17T10:15:35.4241853Z   WRT_SSID: OWRT
+2026-11-17T10:15:35.4242132Z   WRT_WORD: 12345678
+2026-11-17T10:15:35.4242393Z   WRT_IP: 192.168.10.1
+2026-11-17T10:15:35.4242666Z   WRT_PW: 无
+2026-11-17T10:15:35.4243012Z   WRT_REPO: https://github.com/VIKINGYFY/immortalwrt.git
+2026-11-17T10:15:35.4243336Z   WRT_BRANCH: owrt
+2026-11-17T10:15:35.4243624Z   WRT_SOURCE: VIKINGYFY/immortalwrt
+2026-11-17T10:15:35.4243917Z   WRT_PACKAGE: 
+2026-11-17T10:15:35.4244185Z   WRT_TEST: false
+2026-11-17T10:15:35.4244446Z   WRT_DOCKER: all
+2026-11-17T10:15:35.4244699Z ##[endgroup]
+2026-11-17T10:15:39.1281476Z Syncing repository: xchxtom/OpenWRT-CI-VIKINGYFY
+2026-11-17T10:15:39.1283827Z ##[group]Getting Git version info
+2026-11-17T10:15:39.1284551Z Working directory is '/home/runner/work/OpenWRT-CI-VIKINGYFY/OpenWRT-CI-VIKINGYFY'
+2026-11-17T10:15:39.1285588Z [command]/usr/bin/git version
+2026-11-17T10:15:39.1285990Z git version 2.56.1
+2026-11-17T10:15:39.1291613Z ##[endgroup]
+2026-11-17T10:15:39.1299280Z Temporarily overriding HOME='/home/runner/work/_temp/a1e0bfe5-e02c-4e76-82b9-74eb975f8d10' before making global git config changes
+2026-11-17T10:15:39.1300763Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-17T10:15:39.1304182Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/OpenWRT-CI-VIKINGYFY/OpenWRT-CI-VIKINGYFY
+2026-11-17T10:15:39.1383316Z Deleting the contents of '/home/runner/work/OpenWRT-CI-VIKINGYFY/OpenWRT-CI-VIKINGYFY'
+2026-11-17T10:15:39.1384429Z ##[group]Determining repository object format
+2026-11-17T10:15:39.1384994Z ##[endgroup]
+2026-11-17T10:15:39.1385443Z ##[group]Initializing the repository
+2026-11-17T10:15:39.1392425Z [command]/usr/bin/git init /home/runner/work/OpenWRT-CI-VIKINGYFY/OpenWRT-CI-VIKINGYFY
+2026-11-17T10:15:39.2252252Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-11-17T10:15:39.2253071Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-11-17T10:15:39.2253620Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-11-17T10:15:39.2254020Z hint: call:
+2026-11-17T10:15:39.2254300Z hint:
+2026-11-17T10:15:39.2254646Z hint: 	git config --global init.defaultBranch <name>
+2026-11-17T10:15:39.2255006Z hint:
+2026-11-17T10:15:39.2255364Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-11-17T10:15:39.2255886Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-11-17T10:15:39.2256272Z hint:
+2026-11-17T10:15:39.2256505Z hint: 	git branch -m <name>
+2026-11-17T10:15:39.2257340Z hint:
+2026-11-17T10:15:39.2257699Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-11-17T10:15:39.2268686Z Initialized empty Git repository in /home/runner/work/OpenWRT-CI-VIKINGYFY/OpenWRT-CI-VIKINGYFY/.git/
+2026-11-17T10:15:39.2279319Z [command]/usr/bin/git remote add origin https://github.com/xchxtom/OpenWRT-CI-VIKINGYFY
+2026-11-17T10:15:39.2338032Z ##[endgroup]
+2026-11-17T10:15:39.2339721Z ##[group]Disabling automatic garbage collection
+2026-11-17T10:15:39.2341159Z [command]/usr/bin/git config --local gc.auto 0
+2026-11-17T10:15:39.2366721Z ##[endgroup]
+2026-11-17T10:15:39.2367468Z ##[group]Setting up auth
+2026-11-17T10:15:39.2367945Z Removing SSH command configuration
+2026-11-17T10:15:39.2372324Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-17T10:15:39.2396247Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-17T10:15:39.5654258Z Removing HTTP extra header
+2026-11-17T10:15:39.5658834Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-17T10:15:39.5691909Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-17T10:15:39.5873406Z Removing includeIf entries pointing to credentials config files
+2026-11-17T10:15:39.5891295Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-17T10:15:39.5903145Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-17T10:15:39.6084598Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-c7ae21b4-4799-44f4-8247-aa3e7a2a48e9.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-11-17T10:15:39.6111791Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/OpenWRT-CI-VIKINGYFY/OpenWRT-CI-VIKINGYFY/.git.path /home/runner/work/_temp/git-credentials-c7ae21b4-4799-44f4-8247-aa3e7a2a48e9.config
+2026-11-17T10:15:39.6133343Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/OpenWRT-CI-VIKINGYFY/OpenWRT-CI-VIKINGYFY/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-c7ae21b4-4799-44f4-8247-aa3e7a2a48e9.config
+2026-11-17T10:15:39.6158911Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-c7ae21b4-4799-44f4-8247-aa3e7a2a48e9.config
+2026-11-17T10:15:39.6179779Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-c7ae21b4-4799-44f4-8247-aa3e7a2a48e9.config
+2026-11-17T10:15:39.6197764Z ##[endgroup]
+2026-11-17T10:15:39.6198411Z ##[group]Fetching the repository
+2026-11-17T10:15:39.6202866Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +978aa727fca4070582c810cf80ab9a9561a6f6bc:refs/remotes/origin/main
+2026-11-17T10:15:39.9983105Z From https://github.com/xchxtom/OpenWRT-CI-VIKINGYFY
+2026-11-17T10:15:39.9983865Z  * [new ref]         978aa727fca4070582c810cf80ab9a9561a6f6bc -> origin/main
+2026-11-17T10:15:39.9998847Z [command]/usr/bin/git branch --list --remote origin/main
+2026-11-17T10:15:40.0013265Z   origin/main
+2026-11-17T10:15:40.0024283Z [command]/usr/bin/git rev-parse refs/remotes/origin/main
+2026-11-17T10:15:40.0044801Z 978aa727fca4070582c810cf80ab9a9561a6f6bc
+2026-11-17T10:15:40.0046856Z ##[endgroup]
+2026-11-17T10:15:40.0047570Z ##[group]Determining the checkout info
+2026-11-17T10:15:40.0048152Z ##[endgroup]
+2026-11-17T10:15:40.0051798Z [command]/usr/bin/git sparse-checkout disable
+2026-11-17T10:15:40.0099309Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-11-17T10:15:40.0120096Z ##[group]Checking out the ref
+2026-11-17T10:15:40.0123352Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-11-17T10:15:40.0192777Z Switched to a new branch 'main'
+2026-11-17T10:15:40.0201224Z branch 'main' set up to track 'origin/main'.
+2026-11-17T10:15:40.0204548Z ##[endgroup]
+2026-11-17T10:15:40.0244116Z [command]/usr/bin/git log -1 --format=%H
+2026-11-17T10:15:40.0261663Z 978aa727fca4070582c810cf80ab9a9561a6f6bc
