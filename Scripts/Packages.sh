@@ -135,6 +135,19 @@ if [ -f "$SING_BOX_MAKEFILE" ]; then
 		echo "sing-box 版本固定失败，请检查 $SING_BOX_MAKEFILE"
 		exit 1
 	fi
+
+	#上游 patches/ 全部按 sing-box 1.15.0-beta.1 的代码上下文编写，钉到 1.14.4 后打不上：
+	#  100-fix-dns-tcp-close：1.15 把循环搬进了 protocol/dns 的 NewDNSConnection，1.14.4 还是
+	#    HandleStreamDNSRequest 单次查询 + writeStreamResponse(conn,resp) 两参，3 个 hunk 全失配
+	#  110-homeproxy-dns-ipv6-by-outbound / 120-add-homeproxy-native-tools：1.15 专属能力
+	#    （dns.ipv6_by_outbound、sing-box tools urltest|yaml），1.14.4 版 homeproxy 并不引用
+	#所以整套停用，回到上游 1.14.4 原版源码；目录改名而不是删除，方便日后回看补丁内容
+	if [ -d "$SING_BOX_DIR/patches" ]; then
+		rm -rf "$SING_BOX_DIR/patches.disabled-for-$SING_BOX_VERSION"
+		mv "$SING_BOX_DIR/patches" "$SING_BOX_DIR/patches.disabled-for-$SING_BOX_VERSION"
+		echo "sing-box upstream patches disabled (written for 1.15.0-beta.1):"
+		ls -1 "$SING_BOX_DIR/patches.disabled-for-$SING_BOX_VERSION" | sed 's/^/  - /'
+	fi
 else
 	echo "sing-box 源码目录不存在：$SING_BOX_DIR"
 	exit 1
