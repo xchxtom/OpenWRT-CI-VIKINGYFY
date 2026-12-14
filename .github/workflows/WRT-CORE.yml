@@ -230,6 +230,46 @@ jobs:
 
           [ "$FOUND" -eq 0 ] && echo "nftables only: ok" || echo "nftables only: 存在 iptables 包"
 
+      - name: Verify Plugins
+        run: |
+          cd ./wrt/
+
+          #关键插件（lucky / tailscale / openvpn / easytier / homeproxy / sing-box / dockerman-compose）
+          for PKG in lucky luci-app-lucky tailscale luci-app-tailscale-community \
+            openvpn-openssl luci-app-openvpn easytier luci-app-easytier \
+            luci-app-homeproxy sing-box luci-app-dockerman; do
+            if grep -q "^CONFIG_PACKAGE_${PKG}=y" .config; then
+              echo "plugin ${PKG}: on"
+            else
+              echo "::warning title=插件未启用::${PKG} 未出现在 .config 中，检查包名与源码是否可用"
+            fi
+          done
+
+          #GENERAL.txt 里请求但 defconfig 后不存在的符号（包名写错的直接表现）
+          echo "---------- 配置请求但未生效的符号 ----------"
+          MISSING=0
+          for SYM in $(grep -hoE '^CONFIG_PACKAGE_[A-Za-z0-9_-]+=y$' "$GITHUB_WORKSPACE/Config/GENERAL.txt" | sed 's/=y$//' | sort -u); do
+            if ! grep -q "^${SYM}=y$" .config; then
+              echo "::warning title=配置未生效::${SYM}"
+              MISSING=1
+            fi
+          done
+          [ "$MISSING" -eq 0 ] && echo "所有 CONFIG_PACKAGE 均生效"
+
+          echo "---------- sing-box 版本 ----------"
+          grep -m1 '^PKG_UPSTREAM_VERSION:=' ./package/packages/sing-box/Makefile || true
+
+          echo "---------- sing-box 上游补丁（钉 1.14.4 后应已停用） ----------"
+          if [ -d ./package/packages/sing-box/patches ]; then
+            echo "::warning title=sing-box 补丁未停用::patches/ 仍存在，1.14.4 会因 100-fix-dns-tcp-close.patch 失配中断"
+          else
+            echo "patches 已停用，使用上游 1.14.4 原版源码"
+          fi
+
+          echo "---------- luci-app-dockerman 版本（compose 版应为 v0.5.x，feeds 自带版本无此字段） ----------"
+          grep -m1 '^PKG_VERSION:=' ./package/luci-app-dockerman/Makefile || \
+            echo "::warning title=dockerman 源码缺失::未找到 package/luci-app-dockerman/Makefile"
+
       - name: Prepare Rust Toolchain
         if: ${{ !inputs.WRT_TEST }}
         run: |
@@ -253,6 +293,36 @@ jobs:
           make -j$(nproc) BUILD_TIME_LOG="$GITHUB_WORKSPACE/build-reports/parallel.tsv" || \
             make -j1 V=s BUILD_TIME_LOG="$GITHUB_WORKSPACE/build-reports/serial.tsv"
 
+      - name: Verify Firmware Packages
+        if: ${{ !inputs.WRT_TEST && always() }}
+        continue-on-error: true
+        run: |
+          cd ./wrt/
+
+          MANIFEST=$(find ./bin/targets -type f -name "*.manifest" | head -n 1)
+          [ -n "$MANIFEST" ] || { echo "未找到 manifest，跳过"; exit 0; }
+          echo "manifest: $MANIFEST"
+
+          for PKG in lucky luci-app-lucky tailscale luci-app-tailscale-community \
+            openvpn-openssl luci-app-openvpn easytier luci-app-easytier \
+            luci-app-homeproxy sing-box luci-app-dockerman; do
+            if grep -qE "^${PKG} " "$MANIFEST"; then
+              echo "firmware ${PKG}: $(grep -E "^${PKG} " "$MANIFEST")"
+            else
+              echo "::warning title=固件缺包::${PKG} 未进入固件"
+            fi
+          done
+          echo "提示：luci-app-dockerman 版本为 v0.5.x 即 compose 版；形如 git-xxxx 的是 feeds 里的旧版"
+
+          # 反向校验：.config 里挡住虚拟包名并不可靠（+dep 会绕过去），
+          # 只有 manifest 才代表真正装进固件的东西
+          LEAK=$(grep -oE "^(iptables|iptables-nft|iptables-zz-legacy|iptables-mod-extra|ip6tables|xtables-(nft|legacy)|kmod-ipt-[a-z0-9-]+)" "$MANIFEST" | sort -u | tr '\n' ' ')
+          if [ -n "$LEAK" ]; then
+            echo "::warning title=iptables 进了固件::${LEAK}"
+          else
+            echo "manifest 无 iptables/xtables/kmod-ipt-*：纯 nftables 达成"
+          fi
+
       - name: Collect Build Reports
         if: ${{ !inputs.WRT_TEST && always() }}
         continue-on-error: true
@@ -260,7 +330,6 @@ jobs:
           cd ./wrt/
 
           $GITHUB_WORKSPACE/.github/scripts/collect-build-reports.sh
-
       - name: Upload Build Reports
         if: ${{ !inputs.WRT_TEST && always() }}
         continue-on-error: true
