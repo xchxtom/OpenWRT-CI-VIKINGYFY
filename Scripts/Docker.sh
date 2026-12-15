@@ -118,6 +118,7 @@ CONFIG_PACKAGE_dockerd=y
 CONFIG_PACKAGE_docker=y
 CONFIG_PACKAGE_docker-compose=y
 CONFIG_PACKAGE_luci-app-dockerman=y
+CONFIG_PACKAGE_luci-app-dockerman-compose=y
 CONFIG_DOCKER_CGROUP_OPTIONS=y
 CONFIG_PACKAGE_kmod-veth=y
 CONFIG_PACKAGE_kmod-dummy=y

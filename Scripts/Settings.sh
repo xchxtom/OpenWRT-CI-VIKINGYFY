@@ -31,6 +31,13 @@ echo "CONFIG_PACKAGE_luci-theme-$WRT_THEME=y" >> ./.config
 echo "CONFIG_PACKAGE_luci-app-$WRT_THEME=y" >> ./.config
 echo "CONFIG_PACKAGE_luci-app-$WRT_THEME-config=y" >> ./.config
 
+#axonhub 的 go.mod 要求 go >= 1.27.5，而 feeds 里的 golang 还是 1.27.4（GOTOOLCHAIN=local），
+#编译必挂：go: ../../go.mod requires go >= 1.27.5。该插件非必需，先关掉入口包，
+#axonhub 只是它的依赖，一起关；等 feeds 的 Go 版本跟上后可删掉这段
+sed -i '/^CONFIG_PACKAGE_luci-app-axonhub=y$/d; /^CONFIG_PACKAGE_axonhub=y$/d' ./.config
+echo "# CONFIG_PACKAGE_luci-app-axonhub is not set" >> ./.config
+echo "# CONFIG_PACKAGE_axonhub is not set" >> ./.config
+
 #引入私有扩展配置
 if [ -f "$GITHUB_WORKSPACE/Config/PRIVATE.txt" ]; then
 	echo "Applying private configurations from PRIVATE.txt..."

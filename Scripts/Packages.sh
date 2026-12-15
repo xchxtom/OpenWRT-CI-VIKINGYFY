@@ -176,51 +176,35 @@ else
 	exit 1
 fi
 
-#Docker 管理界面：替换为带 Compose 编排的版本（xchxtom/luci-dockerman-compose）
-#feeds/luci 自带的 luci-app-dockerman 是 ucode 架构、没有 compose 页面，包名又完全相同，
-#不删掉会被 buildroot 扫到并和本地包互相覆盖（谁先生效取决于扫描顺序），必须连同 feed 链接一起清掉
-rm -rf ./feeds/*/applications/luci-app-dockerman \
-	./feeds/*/*/luci-app-dockerman \
-	./feeds/*/*/*/luci-app-dockerman \
-	./package/feeds/*/luci-app-dockerman \
-	./package/luci-app-dockerman
+#Docker 管理界面：feeds 自带的 ucode 版 luci-app-dockerman 保持原样，不再做整包替换；
+#Compose 编排以独立叠加包 luci-app-dockerman-compose 接入（零改动原包，卸载即恢复）
+#该插件是纯脚本 + 静态资源（LUCI_PKGARCH=all），仓库根目录就是 OpenWrt 包目录
+if [ -e ./package/luci-app-dockerman ]; then
+	echo "警告：./package/luci-app-dockerman 存在，会覆盖 feeds 里的 ucode 版 Dockerman，请移除后再编译"
+fi
 
-DOCKERMAN_SRC="./.luci-dockerman-src"
-rm -rf "$DOCKERMAN_SRC"
-if git clone --depth=1 --single-branch --branch main https://github.com/xchxtom/luci-dockerman-compose.git "$DOCKERMAN_SRC"; then
-	#仓库采用标准 applications/<包名> 布局
-	cp -rf "$DOCKERMAN_SRC/applications/luci-app-dockerman" ./package/luci-app-dockerman
-	rm -rf "$DOCKERMAN_SRC"
+UPDATE_PACKAGE "dockerman-compose" "xchxtom/luci-app-dockerman-compose" "main"
+#开发机在 Windows，仓库文本文件可能是 CRLF，先归一为 LF
+FIX_CRLF ./package/luci-app-dockerman-compose
 
-	#该仓库在 Windows 下开发，文本文件全部是 CRLF，必须先归一为 LF
-	FIX_CRLF ./package/luci-app-dockerman
-	echo "luci-app-dockerman CRLF -> LF done"
-
-	#上游若改回相对 include，复制到 package/ 下会失效，统一改成绝对路径
-	sed -i 's#^include \.\./\.\./luci\.mk$#include $(TOPDIR)/feeds/luci/luci.mk#' ./package/luci-app-dockerman/Makefile
-
-	if [ -f ./package/luci-app-dockerman/Makefile ] &&
-		grep -q 'luci\.mk' ./package/luci-app-dockerman/Makefile &&
-		grep -q '^PKG_VERSION:=' ./package/luci-app-dockerman/Makefile; then
-		if grep -q $'\r' ./package/luci-app-dockerman/Makefile; then
-			echo "::warning title=dockerman CRLF::Makefile 仍含 CRLF，上游可能改了文件名，请补充 FIX_CRLF 规则"
-		fi
-		echo "luci-app-dockerman (compose) imported: $(grep -m1 '^PKG_VERSION:=' ./package/luci-app-dockerman/Makefile)"
-	else
-		echo "luci-app-dockerman 导入失败，产出诊断信息："
-		ls -la ./package/luci-app-dockerman || true
-		head -n 20 ./package/luci-app-dockerman/Makefile 2>/dev/null | cat -A || true
-		exit 1
+if [ -f ./package/luci-app-dockerman-compose/Makefile ] &&
+	grep -q 'luci\.mk' ./package/luci-app-dockerman-compose/Makefile &&
+	grep -q '^PKG_VERSION:=' ./package/luci-app-dockerman-compose/Makefile; then
+	if grep -q $'\r' ./package/luci-app-dockerman-compose/Makefile; then
+		echo "::warning title=dockerman-compose CRLF::Makefile 仍含 CRLF，请检查 .gitattributes / FIX_CRLF 规则"
 	fi
+	echo "luci-app-dockerman-compose imported: $(grep -m1 '^PKG_VERSION:=' ./package/luci-app-dockerman-compose/Makefile)"
 else
-	echo "luci-dockerman-compose 克隆失败"
+	echo "luci-app-dockerman-compose 导入失败，产出诊断信息："
+	ls -la ./package/luci-app-dockerman-compose || true
+	head -n 20 ./package/luci-app-dockerman-compose/Makefile 2>/dev/null | cat -A || true
 	exit 1
 fi
 
 #确认关键插件源码目录就位
 for DIR in ./package/luci-app-lucky/luci-app-lucky ./package/luci-app-lucky/lucky \
 	./package/luci-app-easytier/luci-app-easytier ./package/luci-app-easytier/easytier \
-	./package/luci-app-homeproxy ./package/luci-app-openvpn ./package/luci-app-dockerman \
+	./package/luci-app-homeproxy ./package/luci-app-openvpn ./package/luci-app-dockerman-compose \
 	./package/packages/sing-box; do
 	if [ -f "$DIR/Makefile" ]; then
 		echo "OK: $DIR"
@@ -229,12 +213,14 @@ for DIR in ./package/luci-app-lucky/luci-app-lucky ./package/luci-app-lucky/luck
 	fi
 done
 
-#luci-app-dockerman 全局必须唯一，否则 buildroot 会警告重复包、并可能用回 feeds 里的旧界面
-DOCKERMAN_HITS=$(find ./package ./feeds -maxdepth 5 -type d -name "luci-app-dockerman" 2>/dev/null)
-echo "luci-app-dockerman 源码位置："
-echo "${DOCKERMAN_HITS:-（无）}"
-if [ "$(echo "$DOCKERMAN_HITS" | grep -c .)" -ne 1 ]; then
-	echo "警告：luci-app-dockerman 源码不唯一，可能出现重复包或用到旧版界面"
+#luci-app-dockerman 应只来自 feeds（ucode 版）；./package/luci-app-dockerman 不应存在
+if [ -d ./package/luci-app-dockerman ]; then
+	echo "警告：./package/luci-app-dockerman 存在，可能覆盖 feeds 的 ucode 版 Dockerman"
+fi
+if [ -f ./package/luci-app-dockerman-compose/Makefile ]; then
+	echo "OK: luci-app-dockerman-compose 源码就位"
+else
+	echo "警告：luci-app-dockerman-compose 源码缺失"
 fi
 
 #更新软件包版本
