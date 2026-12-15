@@ -208,6 +208,7 @@ jobs:
           $GITHUB_WORKSPACE/Scripts/Settings.sh
           $GITHUB_WORKSPACE/Scripts/Netfilter.sh
           $GITHUB_WORKSPACE/Scripts/Docker.sh
+          $GITHUB_WORKSPACE/Scripts/Kernel.sh
           $GITHUB_WORKSPACE/.github/scripts/prepare-build-host.sh
 
           make defconfig -j$(nproc) && make clean -j$(nproc)
@@ -237,7 +238,7 @@ jobs:
           #关键插件（lucky / tailscale / openvpn / easytier / homeproxy / sing-box / dockerman-compose）
           for PKG in lucky luci-app-lucky tailscale luci-app-tailscale-community \
             openvpn-openssl luci-app-openvpn easytier luci-app-easytier \
-            luci-app-homeproxy sing-box luci-app-dockerman; do
+            luci-app-homeproxy sing-box luci-app-dockerman luci-app-dockerman-compose; do
             if grep -q "^CONFIG_PACKAGE_${PKG}=y" .config; then
               echo "plugin ${PKG}: on"
             else
@@ -266,9 +267,13 @@ jobs:
             echo "patches 已停用，使用上游 1.14.4 原版源码"
           fi
 
-          echo "---------- luci-app-dockerman 版本（compose 版应为 v0.5.x，feeds 自带版本无此字段） ----------"
-          grep -m1 '^PKG_VERSION:=' ./package/luci-app-dockerman/Makefile || \
-            echo "::warning title=dockerman 源码缺失::未找到 package/luci-app-dockerman/Makefile"
+          echo "---------- luci-app-dockerman-compose 版本（叠加包，纯脚本） ----------"
+          grep -m1 '^PKG_VERSION:=' ./package/luci-app-dockerman-compose/Makefile || \
+            echo "::warning title=dockerman-compose 源码缺失::未找到 package/luci-app-dockerman-compose/Makefile"
+          echo "---------- luci-app-dockerman 源码（应为 feeds 自带 ucode 版，不再替换） ----------"
+          grep -m1 '^PKG_VERSION:=' ./feeds/luci/applications/luci-app-dockerman/Makefile || \
+            grep -m1 '^PKG_VERSION:=' ./package/feeds/luci/luci-app-dockerman/Makefile || \
+            echo "::warning title=dockerman 源码缺失::feeds 里未找到 luci-app-dockerman"
 
       - name: Prepare Rust Toolchain
         if: ${{ !inputs.WRT_TEST }}
@@ -305,18 +310,18 @@ jobs:
 
           for PKG in lucky luci-app-lucky tailscale luci-app-tailscale-community \
             openvpn-openssl luci-app-openvpn easytier luci-app-easytier \
-            luci-app-homeproxy sing-box luci-app-dockerman; do
+            luci-app-homeproxy sing-box luci-app-dockerman luci-app-dockerman-compose; do
             if grep -qE "^${PKG} " "$MANIFEST"; then
               echo "firmware ${PKG}: $(grep -E "^${PKG} " "$MANIFEST")"
             else
               echo "::warning title=固件缺包::${PKG} 未进入固件"
             fi
           done
-          echo "提示：luci-app-dockerman 版本为 v0.5.x 即 compose 版；形如 git-xxxx 的是 feeds 里的旧版"
+          echo "提示：luci-app-dockerman 应来自 feeds（ucode 版）；Compose 编排由独立包 luci-app-dockerman-compose 提供"
 
           # 反向校验：.config 里挡住虚拟包名并不可靠（+dep 会绕过去），
           # 只有 manifest 才代表真正装进固件的东西
-          LEAK=$(grep -oE "^(iptables|iptables-nft|iptables-zz-legacy|iptables-mod-extra|ip6tables|xtables-(nft|legacy)|kmod-ipt-[a-z0-9-]+)" "$MANIFEST" | sort -u | tr '\n' ' ')
+          LEAK=$(grep -oE "^(iptables|iptables-nft|iptables-zz-legacy|iptables-mod-extra|ip6tables|xtables-(nft|legacy)|kmod-ipt-[a-z0-9-]+|lib(ip4tc|ip6tc|xtables)[0-9]*)" "$MANIFEST" | sort -u | tr '\n' ' ')
           if [ -n "$LEAK" ]; then
             echo "::warning title=iptables 进了固件::${LEAK}"
           else
