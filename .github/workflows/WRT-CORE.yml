@@ -73,6 +73,43 @@ jobs:
       - name: Checkout Projects
         uses: actions/checkout@main
 
+      - name: Free Disk Space
+        run: |
+          echo "=== 清理前 ==="
+          df -h /
+
+          sudo swapoff -a || true
+          sudo rm -rf \
+            /usr/local/lib/android \
+            /usr/share/dotnet \
+            /opt/ghc \
+            /usr/local/.ghcup \
+            /usr/local/share/boost \
+            /opt/hostedtoolcache/CodeQL \
+            /opt/hostedtoolcache/Python \
+            /opt/hostedtoolcache/PyPy \
+            /opt/hostedtoolcache/Ruby \
+            /opt/az \
+            /usr/share/swift \
+            /usr/local/share/chromium \
+            /usr/local/share/chromedriver \
+            /usr/local/share/chrome \
+            /usr/lib/jvm \
+            /home/linuxbrew \
+            /opt/microsoft \
+            /var/lib/apt/lists/* \
+            /var/cache/apt/archives/*.deb \
+            /var/cache/apt/archives/partial/* \
+            /root/.cache \
+            /home/runner/.cache \
+            /mnt/swapfile \
+            /swapfile
+          sudo docker system prune -af --volumes || true
+          sudo journalctl --vacuum-size=10M || true
+
+          echo "=== 清理后 ==="
+          df -h /
+
       - name: Initialization Environment
         env:
           DEBIAN_FRONTEND: noninteractive
@@ -271,9 +308,14 @@ jobs:
           grep -m1 '^PKG_VERSION:=' ./package/luci-app-dockerman-compose/Makefile || \
             echo "::warning title=dockerman-compose 源码缺失::未找到 package/luci-app-dockerman-compose/Makefile"
           echo "---------- luci-app-dockerman 源码（应为 feeds 自带 ucode 版，不再替换） ----------"
-          grep -m1 '^PKG_VERSION:=' ./feeds/luci/applications/luci-app-dockerman/Makefile || \
-            grep -m1 '^PKG_VERSION:=' ./package/feeds/luci/luci-app-dockerman/Makefile || \
-            echo "::warning title=dockerman 源码缺失::feeds 里未找到 luci-app-dockerman"
+          #该包在 luci feed 里用 git 描述生成版本号，Makefile 没有 PKG_VERSION:=，只能查文件是否存在；
+          #不同分支/镜像可能换过目录层级，直接全量 find 兜底，避免误报「源码缺失」
+          DOCKERMAN_MK="$(find ./feeds ./package -maxdepth 6 -type f -path '*luci-app-dockerman/Makefile' 2>/dev/null | head -n 1)"
+          if [ -n "$DOCKERMAN_MK" ]; then
+            echo "luci-app-dockerman 源码: $DOCKERMAN_MK"
+          else
+            echo "::warning title=dockerman 源码缺失::feeds/package 里未找到 luci-app-dockerman/Makefile"
+          fi
 
       - name: Prepare Rust Toolchain
         if: ${{ !inputs.WRT_TEST }}
@@ -295,8 +337,12 @@ jobs:
           cd ./wrt/
 
           mkdir -p $GITHUB_WORKSPACE/build-reports
-          make -j$(nproc) BUILD_TIME_LOG="$GITHUB_WORKSPACE/build-reports/parallel.tsv" || \
+          make -j$(nproc) BUILD_TIME_LOG="$GITHUB_WORKSPACE/build-reports/parallel.tsv" || {
+            echo "=== 并行构建失败，记录磁盘占用后改用单线程重试 ==="
+            df -h /
+            du -sh ./bin ./build_dir ./tmp ./.ccache ./dl ./staging_dir 2>/dev/null || true
             make -j1 V=s BUILD_TIME_LOG="$GITHUB_WORKSPACE/build-reports/serial.tsv"
+          }
 
       - name: Verify Firmware Packages
         if: ${{ !inputs.WRT_TEST && always() }}
