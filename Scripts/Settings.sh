@@ -58,3 +58,33 @@ if [[ "${WRT_TARGET^^}" == *"QUALCOMMAX"* ]]; then
 		echo "qualcommax set up nowifi successfully!"
 	fi
 fi
+
+#软件源：选用 opkg 包管理时固定为下列镜像源；切到 apk 包管理时不生成该覆盖文件，沿用默认源
+if grep -q '^CONFIG_PACKAGE_opkg=y$' ./.config && ! grep -q '^CONFIG_USE_APK=y$' ./.config; then
+	mkdir -p ./files/etc/opkg
+	cat > ./files/etc/opkg/distfeeds.conf <<'EOF'
+src/gz openwrt_base https://mirrors.vsean.net/openwrt/releases/24.10-SNAPSHOT/packages/aarch64_cortex-a53/base/
+src/gz openwrt_luci https://mirrors.vsean.net/openwrt/releases/24.10-SNAPSHOT/packages/aarch64_cortex-a53/luci/
+src/gz openwrt_packages https://mirrors.vsean.net/openwrt/releases/24.10-SNAPSHOT/packages/aarch64_cortex-a53/packages/
+src/gz openwrt_routing https://mirrors.vsean.net/openwrt/releases/24.10-SNAPSHOT/packages/aarch64_cortex-a53/routing/
+src/gz openwrt_telephony https://mirrors.vsean.net/openwrt/releases/24.10-SNAPSHOT/packages/aarch64_cortex-a53/telephony/
+EOF
+	echo "opkg 软件源已固定为 mirrors.vsean.net (24.10-SNAPSHOT/aarch64_cortex-a53)"
+
+	#禁用 opkg 签名校验：源码树里若存在 opkg.conf 模板直接改，另外加一次首启兜底，
+	#保证最终 /etc/opkg.conf 中的 option check_signature 变成 #option check_signature
+	find ./package ./feeds -maxdepth 6 -type f -name opkg.conf 2>/dev/null | while read -r f; do
+		sed -i 's/^[[:space:]]*option check_signature/#option check_signature/' "$f"
+	done
+	mkdir -p ./files/etc/uci-defaults
+	cat > ./files/etc/uci-defaults/99-opkg-no-check-signature <<'EOF'
+#!/bin/sh
+[ -f /etc/opkg.conf ] && sed -i 's/^[[:space:]]*option check_signature/#option check_signature/' /etc/opkg.conf
+exit 0
+EOF
+	chmod 755 ./files/etc/uci-defaults/99-opkg-no-check-signature
+	echo "opkg 签名校验已禁用（option check_signature -> #option check_signature）"
+else
+	rm -f ./files/etc/opkg/distfeeds.conf ./files/etc/uci-defaults/99-opkg-no-check-signature
+	echo "apk 包管理：沿用默认软件源"
+fi
