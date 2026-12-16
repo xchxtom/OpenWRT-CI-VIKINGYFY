@@ -223,6 +223,120 @@ else
 	echo "警告：luci-app-dockerman-compose 源码缺失"
 fi
 
+#=== 固件实测问题修复（2026-12-15，编译前改源码）===
+# 1.homeproxy：luci 的 network.getHostHints() 返回 Hosts 实例（getIPHints/getMACHints 在原型上），
+#   client.js 写成 hosts = data[2]?.hosts 只拿到裸对象，首页报
+#   "TypeError: hosts.getIPHints is not a function or its return value is not iterable"。
+# 2.dockerman：事件页把浏览器时间作为 events 的 until 传给 rpcd；路由器时钟落后时 until 落在未来，
+#   /events 流不会结束，rpcd 的 ucode worker 被永久占住（整页卡死，只能重启恢复）。
+#   在 rpc 层把 until 夹到路由器当前时间，并兼容 Docker 29 返回的 application/jsonl。
+# 3.lucky 3.5.0：首次初始化把 *.lkcf 写成 0666，而其自身安全读取逻辑拒绝组/其他可写的配置，
+#   LuCI 报 "Cannot safely read base configuration; check its size and permissions, then refresh."。
+#   启动时收紧到 0600，并在启动后十余秒内补刷一次（模块文件是启动过程中逐个生成的）。
+HOMEPROXY_CLIENT="./package/luci-app-homeproxy/htdocs/luci-static/resources/view/homeproxy/client.js"
+LUCKY_INIT="./package/luci-app-lucky/lucky/files/lucky.init"
+DOCKERMAN_RPC="$(find ./feeds/luci/applications/luci-app-dockerman ./package/feeds/luci/luci-app-dockerman -type f -name docker_rpc.uc 2>/dev/null | head -n 1)"
+if [ -z "$DOCKERMAN_RPC" ]; then
+	DOCKERMAN_RPC="$(find ./feeds ./package -type f -name docker_rpc.uc 2>/dev/null | head -n 1)"
+fi
+echo "dockerman rpc 源文件: ${DOCKERMAN_RPC:-未找到}"
+
+python3 - "$HOMEPROXY_CLIENT" "$LUCKY_INIT" "$DOCKERMAN_RPC" <<'PY'
+import sys
+from pathlib import Path
+
+def fail(msg):
+    print("::error title=固件运行时修复::" + msg)
+    sys.exit(1)
+
+def read_text(path):
+    p = Path(path)
+    if not p.is_file():
+        fail(f"文件不存在: {path}")
+    return p.read_text(encoding='utf-8')
+
+def write_text(path, s):
+    Path(path).write_text(s, encoding='utf-8', newline='\n')
+
+# --- 1. homeproxy: 传 Hosts 实例，而不是裸 hosts 字典 ---
+hp = sys.argv[1]
+s = read_text(hp)
+if 'hosts = data[2]?.hosts,' in s:
+    s = s.replace('hosts = data[2]?.hosts,', 'hosts = data[2],', 1)
+    write_text(hp, s)
+    print("[fix] homeproxy client.js: hosts = data[2]（保留 Hosts 原型方法 getIPHints）")
+elif 'hosts = data[2],' in s:
+    print("[ok] homeproxy client.js 已是修复版本")
+else:
+    fail("homeproxy client.js 未找到 hosts = data[2]?.hosts, 修补点")
+
+# --- 2. lucky: 启动时/启动后把配置权限收紧到 0600 ---
+lp = sys.argv[2]
+s = read_text(lp)
+changed = False
+chmod_line = '\tchmod 600 "$config_dir"/*.lkcf 2>/dev/null\n'
+if chmod_line not in s:
+    anchor = '\tumask 077\n\tmkdir -p "$config_dir" || return 1\n'
+    if s.count(anchor) != 1:
+        fail("lucky.init 未找到 mkdir -p 锚点")
+    s = s.replace(anchor, anchor + chmod_line, 1)
+    changed = True
+if '# Lucky 3.5.0 首次初始化会把' not in s:
+    anchor2 = '\tprocd_open_instance "$section"\n'
+    if s.count(anchor2) != 1:
+        fail("lucky.init 未找到 procd_open_instance 锚点")
+    bg = '''\t# Lucky 3.5.0 首次初始化会把 *.lkcf 写成 0666，而自身安全读取逻辑拒绝组/其他可写的
+\t# 配置（LuCI 报 "Cannot safely read base configuration"）。模块文件是启动过程中逐个
+\t# 生成的，所以在启动后持续十余秒把配置收紧到 0600；后续保存会保留已有文件权限。
+\t(
+\t\t_i=0
+\t\twhile [ "$_i" -lt 15 ]; do
+\t\t\tsleep 1
+\t\t\t_i=$((_i + 1))
+\t\t\tchmod 600 "$config_dir"/*.lkcf 2>/dev/null
+\t\tdone
+\t) </dev/null >/dev/null 2>&1 &
+
+'''
+    s = s.replace(anchor2, bg + anchor2, 1)
+    changed = True
+if changed:
+    write_text(lp, s)
+    print("[fix] lucky init: 启动时及启动后 15s 内把 *.lkcf 收紧到 0600")
+else:
+    print("[ok] lucky init 已是修复版本")
+
+# --- 3. dockerman: events until 夹到路由器当前时间 + 解析 application/jsonl ---
+dp = sys.argv[3]
+if not dp:
+    fail("未找到 luci-app-dockerman 的 docker_rpc.uc")
+s = read_text(dp)
+changed = False
+ev_old = "\tevents:  { args: { query: { 'since': '', 'until': `${time()}`, 'filters': '' } }, call: (request) => call_docker('GET', '/events', { query: request?.args?.query }) },"
+ev_new = "\tevents:  { args: { query: { 'since': '', 'until': `${time()}`, 'filters': '' } }, call: (request) => { let q = request?.args?.query || {}; let now = time(); let since = int(q.since) || 0; let until = int(q.until) || now; if (until > now) until = now; if (until < since) until = since; return call_docker('GET', '/events', { query: { since: `${since}`, until: `${until}`, filters: q.filters || '' } }); } },"
+if ev_old in s:
+    s = s.replace(ev_old, ev_new, 1)
+    changed = True
+elif 'if (until > now) until = now' not in s:
+    fail("docker_rpc.uc 未找到 events 定义行")
+ct_old = "\tif (response_headers['content-type'] === 'application/json' && response_body) {"
+ct_new = "\tif ((response_headers['content-type'] === 'application/json' || response_headers['content-type'] === 'application/jsonl') && response_body) {"
+if ct_old in s:
+    s = s.replace(ct_old, ct_new, 1)
+    changed = True
+elif "'application/jsonl'" not in s:
+    fail("docker_rpc.uc 未找到 content-type 判断行")
+if changed:
+    write_text(dp, s)
+    print("[fix] docker_rpc.uc: events until 夹到路由器时间，兼容 application/jsonl")
+else:
+    print("[ok] docker_rpc.uc 已是修复版本")
+PY
+if [ $? -ne 0 ]; then
+	echo "固件实测修复补丁应用失败，终止编译"
+	exit 1
+fi
+
 #更新软件包版本
 UPDATE_VERSION() {
 	local PKG_NAME=$1
