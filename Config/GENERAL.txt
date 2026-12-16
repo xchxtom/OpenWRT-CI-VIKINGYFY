@@ -51,13 +51,16 @@ CONFIG_PACKAGE_kmod-nft-tproxy=y
 CONFIG_PACKAGE_kmod-nft-xfrm=y
 CONFIG_PACKAGE_kmod-nvme=y
 CONFIG_PACKAGE_kmod-ovpn-backports=y
-CONFIG_PACKAGE_kmod-sound-core=y
+#目标不支持音频子系统（audio-support 未启用），该内核模块在本目标不存在于 .config
+#CONFIG_PACKAGE_kmod-sound-core=y
 CONFIG_PACKAGE_kmod-tun=y
 CONFIG_PACKAGE_kmod-usb3=y
-CONFIG_PACKAGE_kmod-usb-audio=y
+#依赖 kmod-sound-core，同上不适用
+#CONFIG_PACKAGE_kmod-usb-audio=y
 CONFIG_PACKAGE_kmod-usb-core=y
 CONFIG_PACKAGE_kmod-usb-dwc3=y
-CONFIG_PACKAGE_kmod-usb-ehci=y
+#HIDDEN 包，仅由 kmod-usb2 自动选中；filogic 走 xHCI，无需直接声明
+#CONFIG_PACKAGE_kmod-usb-ehci=y
 CONFIG_PACKAGE_kmod-usb-net=y
 CONFIG_PACKAGE_kmod-usb-net-asix=y
 CONFIG_PACKAGE_kmod-usb-net-asix-ax88179=y
@@ -112,7 +115,8 @@ CONFIG_PACKAGE_nvme-cli=y
 CONFIG_PACKAGE_openssh-keygen=y
 CONFIG_PACKAGE_openssh-sftp-server=y
 CONFIG_PACKAGE_openssl-util=y
-CONFIG_PACKAGE_proto-bonding=y
+#当前 feeds 无此包（l2 bonding 内核模块 kmod-bonding 保留），无法选中
+#CONFIG_PACKAGE_proto-bonding=y
 CONFIG_PACKAGE_sfdisk=y
 CONFIG_PACKAGE_sgdisk=y
 CONFIG_PACKAGE_smartmontools=y
@@ -150,7 +154,8 @@ CONFIG_PACKAGE_luci-i18n-lucky-zh-cn=y
 CONFIG_PACKAGE_tailscale=y
 CONFIG_PACKAGE_luci-app-tailscale-community=y
 CONFIG_PACKAGE_luci-i18n-tailscale-community-zh-cn=y
-CONFIG_PACKAGE_luci-app-homebox=y
+#luci feed 无此包（且 netspeedtest 段会清理同名 feed 目录），改由 netspeedtest 提供测速界面
+#CONFIG_PACKAGE_luci-app-homebox=y
 CONFIG_PACKAGE_luci-theme-argon=y
 CONFIG_PACKAGE_luci-app-argon-config=y
 #OpenVPN 客户端
@@ -166,7 +171,8 @@ CONFIG_PACKAGE_luci-app-sqm=y
 CONFIG_PACKAGE_kmod-sched-connmark=y
 CONFIG_PACKAGE_luci-i18n-sqm-zh-cn=y
 CONFIG_PACKAGE_sqm-scripts=y
-CONFIG_PACKAGE_sqm-scripts-nss=y
+#NSS 硬件加速专用包，仅高通 NSS feed 提供，filogic 不适用
+#CONFIG_PACKAGE_sqm-scripts-nss=y
 CONFIG_PACKAGE_chinadns-ng=y
 CONFIG_PACKAGE_unzip=y
 #Docker 管理界面：feeds 自带 ucode 版 Dockerman + 独立叠加包 luci-app-dockerman-compose（Compose 编排）
