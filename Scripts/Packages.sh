@@ -207,6 +207,7 @@ fi
 for DIR in ./package/luci-app-lucky/luci-app-lucky ./package/luci-app-lucky/lucky \
 	./package/luci-app-easytier/luci-app-easytier ./package/luci-app-easytier/easytier \
 	./package/luci-app-homeproxy ./package/luci-app-openvpn ./package/luci-app-dockerman-compose \
+	./package/luci-app-quickfile/quickfile ./package/luci-app-quickfile/luci-app-quickfile \
 	./package/packages/sing-box; do
 	if [ -f "$DIR/Makefile" ]; then
 		echo "OK: $DIR"
