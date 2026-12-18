@@ -186,6 +186,8 @@ fi
 UPDATE_PACKAGE "dockerman-compose" "xchxtom/luci-app-dockerman-compose" "main"
 #开发机在 Windows，仓库文本文件可能是 CRLF，先归一为 LF
 FIX_CRLF ./package/luci-app-dockerman-compose
+#后台任务脚本必须可执行（GitHub 上由 Windows 提交，git mode 为 100644，装进固件是 0644）
+chmod 755 ./package/luci-app-dockerman-compose/root/usr/libexec/dockerman/compose-job.sh 2>/dev/null || true
 
 if [ -f ./package/luci-app-dockerman-compose/Makefile ] &&
 	grep -q 'luci\.mk' ./package/luci-app-dockerman-compose/Makefile &&
@@ -334,6 +336,74 @@ else:
 PY
 if [ $? -ne 0 ]; then
 	echo "固件实测修复补丁应用失败，终止编译"
+	exit 1
+fi
+
+#=== 4. dockerman-compose：后台任务启动器（2026-12-18）===
+# 现象：Compose 编排页所有动作（启动/停止/构建…）都报「启动后台任务失败（rc=1）」。
+# 根因：BusyBox start-stop-daemon -S 会先扫描 /proc 匹配同命令进程，原实现用 -x /bin/sh
+#   启动脚本；系统里常驻的 /bin/sh 脚本（如 homeproxy 的 clean_log.sh）会被误判成
+#   「/bin/sh is already running」直接返回 rc=1；另外云编仓库丢了脚本 +x 位（设备上 0644）。
+# 修法：改用脚本自身路径 -x JOB_SCRIPT 作为匹配/执行目标（不会命中任何 /bin/sh 进程），
+#   启动前 mkdir_p 运行目录并兜底 chmod 755；启动失败时清掉 pid=0 的 running 状态。
+COMPOSE_UC="./package/luci-app-dockerman-compose/root/usr/share/rpcd/ucode/dockerman_compose.uc"
+echo "dockerman-compose uc: $COMPOSE_UC"
+python3 - "$COMPOSE_UC" <<'PY'
+import sys
+from pathlib import Path
+
+p = sys.argv[1]
+if not p or not Path(p).is_file():
+    print("::error title=dockerman-compose 修复::未找到 " + str(p))
+    sys.exit(1)
+
+s = Path(p).read_text(encoding="utf-8").replace("\r\n", "\n")
+if "'-x', JOB_SCRIPT" in s:
+    print("[ok] dockerman_compose.uc 已是修复版本")
+    sys.exit(0)
+
+old1 = "\tlet key = job_key(d);\n\t// 先写好初始状态，消除前端第一次轮询时的竞态\n"
+new1 = (
+    "\tlet key = job_key(d);\n"
+    "\t// 运行期目录在 tmpfs 上，重启后不存在；先建好，初始状态才不会写丢\n"
+    "\tmkdir_p(RUNDIR);\n"
+    "\t// 云编仓库在 Windows 提交会丢可执行位（设备上是 0644），每次启动前兜底修正\n"
+    "\tlet jst = fs.stat(JOB_SCRIPT);\n"
+    "\tif (!jst || jst.type != 'file')\n"
+    "\t\treturn { ok: false, error: `后台任务脚本缺失：${JOB_SCRIPT}` };\n"
+    "\ttry { fs.chmod(JOB_SCRIPT, 0755); } catch { }\n\n"
+    "\t// 先写好初始状态，消除前端第一次轮询时的竞态\n"
+)
+old2 = "\tlet rc = system([ 'start-stop-daemon', '-S', '-b', '-x', '/bin/sh', '--',\n\t\tJOB_SCRIPT, key, d, action ]);"
+new2 = (
+    "\t// 不能再用 -x /bin/sh：BusyBox start-stop-daemon -S 会先扫描 /proc 匹配同命令进程，\n"
+    "\t// -x /bin/sh 会命中系统里常驻的 shell 脚本（如 homeproxy 的 clean_log.sh），\n"
+    "\t// 直接判定 \"/bin/sh is already running\" 返回 rc=1 → 所有动作都报「启动后台任务失败」。\n"
+    "\t// 改用脚本自身路径作为匹配/执行目标（shebang 为 /bin/sh），不会与任何 /bin/sh 进程冲突。\n"
+    "\tlet rc = system([ 'start-stop-daemon', '-S', '-b', '-x', JOB_SCRIPT, '--',\n"
+    "\t\tkey, d, action ]);"
+)
+old3 = "\t// start-stop-daemon 成功返回 0；作业脚本自己会覆盖状态文件\n\tif (rc != 0)\n\t\treturn { ok: false, error: `启动后台任务失败（rc=${rc}）` };"
+new3 = (
+    "\t// start-stop-daemon 成功返回 0；作业脚本自己会覆盖状态文件\n"
+    "\tif (rc != 0) {\n"
+    "\t\t// 别留下 pid=0 的 running 状态，否则之后每次都会被判成「已有任务在运行」\n"
+    "\t\tfs.unlink(`${RUNDIR}/${key}.status`);\n"
+    "\t\treturn { ok: false, error: `启动后台任务失败（rc=${rc}）` };\n"
+    "\t}"
+)
+
+for name, old in (("key/mkdir", old1), ("start-stop-daemon", old2), ("rc!=0", old3)):
+    if s.count(old) != 1:
+        print("::error title=dockerman-compose 修复::未找到修补锚点 " + name)
+        sys.exit(1)
+
+s = s.replace(old1, new1, 1).replace(old2, new2, 1).replace(old3, new3, 1)
+Path(p).write_text(s, encoding="utf-8", newline="\n")
+print("[fix] dockerman_compose.uc: 后台任务改用脚本自身路径启动，避开 -x /bin/sh 误判")
+PY
+if [ $? -ne 0 ]; then
+	echo "dockerman-compose 后台任务启动器修复失败，终止编译"
 	exit 1
 fi
 
