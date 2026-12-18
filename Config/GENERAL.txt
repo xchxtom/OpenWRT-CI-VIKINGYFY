@@ -186,3 +186,9 @@ CONFIG_PACKAGE_luci-app-quickstart=y
 CONFIG_PACKAGE_luci-lib-taskd=y
 CONFIG_PACKAGE_luci-lib-xterm=y
 CONFIG_PACKAGE_taskd=y
+#QuickFile 文件管理器：Rust 后端 + nginx 反向代理
+#源代码由 Scripts/Packages.sh 的 UPDATE_PACKAGE "quickfile" 拉取（仓库内含 quickfile 与 luci-app-quickfile 两个包）
+#luci-app-quickfile 的 LUCI_DEPENDS 为 +luci-nginx +quickfile，nginx/luci-nginx 会随依赖自动选中
+CONFIG_PACKAGE_quickfile=y
+CONFIG_PACKAGE_luci-app-quickfile=y
+CONFIG_PACKAGE_luci-i18n-quickfile-zh-cn=y
