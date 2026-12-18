@@ -275,7 +275,8 @@ jobs:
           #关键插件（lucky / tailscale / openvpn / easytier / homeproxy / sing-box / dockerman-compose）
           for PKG in lucky luci-app-lucky tailscale luci-app-tailscale-community \
             openvpn-openssl luci-app-openvpn easytier luci-app-easytier \
-            luci-app-homeproxy sing-box luci-app-dockerman luci-app-dockerman-compose; do
+            luci-app-homeproxy sing-box luci-app-dockerman luci-app-dockerman-compose \
+            quickfile luci-app-quickfile; do
             if grep -q "^CONFIG_PACKAGE_${PKG}=y" .config; then
               echo "plugin ${PKG}: on"
             else
@@ -356,7 +357,8 @@ jobs:
 
           for PKG in lucky luci-app-lucky tailscale luci-app-tailscale-community \
             openvpn-openssl luci-app-openvpn easytier luci-app-easytier \
-            luci-app-homeproxy sing-box luci-app-dockerman luci-app-dockerman-compose; do
+            luci-app-homeproxy sing-box luci-app-dockerman luci-app-dockerman-compose \
+            quickfile luci-app-quickfile; do
             if grep -qE "^${PKG} " "$MANIFEST"; then
               echo "firmware ${PKG}: $(grep -E "^${PKG} " "$MANIFEST")"
             else
