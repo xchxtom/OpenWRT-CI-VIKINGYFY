@@ -203,10 +203,31 @@ else
 	exit 1
 fi
 
+#无线中继配置助手：relayd 伪桥接 / WDS 真桥接二选一（同网段、由上级路由分配 IP）
+#纯脚本 + 静态资源（LUCI_PKGARCH=all），仓库根目录就是 OpenWrt 包目录
+UPDATE_PACKAGE "wifirelay" "xchxtom/luci-app-wifirelay" "main"
+#开发机在 Windows，仓库文本文件可能是 CRLF，先归一为 LF
+FIX_CRLF ./package/luci-app-wifirelay
+
+if [ -f ./package/luci-app-wifirelay/Makefile ] &&
+	grep -q 'luci\.mk' ./package/luci-app-wifirelay/Makefile &&
+	grep -q '^PKG_VERSION:=' ./package/luci-app-wifirelay/Makefile; then
+	if grep -q $'\r' ./package/luci-app-wifirelay/Makefile; then
+		echo "::warning title=wifirelay CRLF::Makefile 仍含 CRLF，请检查 .gitattributes / FIX_CRLF 规则"
+	fi
+	echo "luci-app-wifirelay imported: $(grep -m1 '^PKG_VERSION:=' ./package/luci-app-wifirelay/Makefile)"
+else
+	echo "luci-app-wifirelay 导入失败，产出诊断信息："
+	ls -la ./package/luci-app-wifirelay || true
+	head -n 20 ./package/luci-app-wifirelay/Makefile 2>/dev/null | cat -A || true
+	exit 1
+fi
+
 #确认关键插件源码目录就位
 for DIR in ./package/luci-app-lucky/luci-app-lucky ./package/luci-app-lucky/lucky \
 	./package/luci-app-easytier/luci-app-easytier ./package/luci-app-easytier/easytier \
 	./package/luci-app-homeproxy ./package/luci-app-openvpn ./package/luci-app-dockerman-compose \
+	./package/luci-app-wifirelay \
 	./package/luci-app-quickfile/quickfile ./package/luci-app-quickfile/luci-app-quickfile \
 	./package/packages/sing-box; do
 	if [ -f "$DIR/Makefile" ]; then
@@ -224,6 +245,11 @@ if [ -f ./package/luci-app-dockerman-compose/Makefile ]; then
 	echo "OK: luci-app-dockerman-compose 源码就位"
 else
 	echo "警告：luci-app-dockerman-compose 源码缺失"
+fi
+if [ -f ./package/luci-app-wifirelay/Makefile ]; then
+	echo "OK: luci-app-wifirelay 源码就位"
+else
+	echo "警告：luci-app-wifirelay 源码缺失"
 fi
 
 #=== 固件实测问题修复（2026-12-15，编译前改源码）===
