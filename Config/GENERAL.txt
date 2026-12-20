@@ -179,6 +179,9 @@ CONFIG_PACKAGE_unzip=y
 CONFIG_PACKAGE_luci-app-dockerman=y
 CONFIG_PACKAGE_luci-i18n-dockerman-zh-cn=y
 CONFIG_PACKAGE_luci-app-dockerman-compose=y
+#无线中继配置助手（relayd 伪桥接 / WDS 真桥接），源码由 Packages.sh 的 UPDATE_PACKAGE "wifirelay" 拉取
+#依赖 +relayd +luci-proto-relay 会随依赖自动选中
+CONFIG_PACKAGE_luci-app-wifirelay=y
 #iStore 软件中心与 iStoreX 首页
 CONFIG_PACKAGE_luci-app-store=y
 CONFIG_PACKAGE_luci-app-istorex=y
