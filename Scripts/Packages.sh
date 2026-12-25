@@ -108,6 +108,9 @@ UPDATE_PACKAGE "mt5700m" "LianXia233/luci-app-mt5700m" "main"
 UPDATE_PACKAGE "netmonitor" "LianXia233/luci-app-netmonitor" "main"
 UPDATE_PACKAGE "qmodem-generic" "LianXia233/luci-app-qmodem-generic" "main"
 
+#ZMesh 无线 Mesh 组网与 802.11k/v/r 漫游：仓库根含 zmesh 与 luci-app-zmesh 两个包目录
+UPDATE_PACKAGE "zmesh" "fxfall/zmesh" "main"
+
 #Lucky：仓库同时提供 lucky 二进制与 LuCI 界面
 UPDATE_PACKAGE "lucky" "gdy666/luci-app-lucky" "main"
 
@@ -228,6 +231,7 @@ for DIR in ./package/luci-app-lucky/luci-app-lucky ./package/luci-app-lucky/luck
 	./package/luci-app-easytier/luci-app-easytier ./package/luci-app-easytier/easytier \
 	./package/luci-app-homeproxy ./package/luci-app-openvpn ./package/luci-app-dockerman-compose \
 	./package/luci-app-wifirelay \
+	./package/zmesh/zmesh ./package/zmesh/luci-app-zmesh \
 	./package/luci-app-quickfile/quickfile ./package/luci-app-quickfile/luci-app-quickfile \
 	./package/packages/sing-box; do
 	if [ -f "$DIR/Makefile" ]; then
@@ -433,6 +437,26 @@ if [ $? -ne 0 ]; then
 	echo "dockerman-compose 后台任务启动器修复失败，终止编译"
 	exit 1
 fi
+
+# Imported packages may still name the retired feed-local Rust helpers.
+# Rewrite those declarations to the current OpenWrt core helpers.
+# 上游 OpenWrt 已把 Rust 工具链迁到 tools/rust + include/rust-*.mk，
+# 第三方包若仍引用 feeds/packages/lang/rust/*.mk 会找不到文件/触发 host 构建冲突，
+# 统一改写为 include/ 下的新路径；PKG_BUILD_DEPENDS:=rust/host 由 tools/rust 隐式依赖接管。
+MIGRATE_RUST_PACKAGE_HELPERS() {
+	local makefile
+	while IFS= read -r -d '' makefile; do
+		if grep -Fq 'feeds/packages/lang/rust/' "$makefile" || grep -Fxq 'PKG_BUILD_DEPENDS:=rust/host' "$makefile"; then
+			sed -i \
+				-e "s|\$(TOPDIR)/feeds/packages/lang/rust/rust-package.mk|\$(TOPDIR)/include/rust-package.mk|g" \
+				-e "s|\$(TOPDIR)/feeds/packages/lang/rust/rust-host-build.mk|\$(TOPDIR)/include/rust-host-build.mk|g" \
+				-e "s|\$(TOPDIR)/feeds/packages/lang/rust/rust-values.mk|\$(TOPDIR)/include/rust-values.mk|g" \
+				-e '/^PKG_BUILD_DEPENDS:=rust\/host$/d' \
+				"$makefile"
+		fi
+	done < <(find ./package -type f -name Makefile -print0)
+}
+MIGRATE_RUST_PACKAGE_HELPERS
 
 #更新软件包版本
 UPDATE_VERSION() {
