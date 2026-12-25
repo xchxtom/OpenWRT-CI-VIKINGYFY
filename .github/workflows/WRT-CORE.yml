@@ -114,13 +114,9 @@ jobs:
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
-          sudo apt-get -yqq purge firefox
+          # Install build dependencies without upgrading unrelated runner services.
+          # Ubuntu 26.04 上 full-upgrade 会触发 php8.5-fpm 重启失败，且升级 runner 服务与固件编译无关。
           sudo apt-get -yqq update
-          sudo apt-get -yqq full-upgrade
-          sudo apt-get -yqq autoremove --purge
-          sudo apt-get -yqq autoclean
-          sudo apt-get -yqq clean
-
           sudo apt-get install -y --no-install-recommends \
             bc bison build-essential bzip2 ca-certificates ccache clang \
             cmake cpio curl device-tree-compiler dos2unix file flex \
@@ -129,6 +125,7 @@ jobs:
             llvm ninja-build patch perl pkgconf python3 python3-cryptography \
             python3-dev python3-packaging python3-pyelftools python3-setuptools qemu-utils rsync swig \
             unzip wget xz-utils zlib1g-dev zstd
+          sudo apt-get clean
 
           sudo timedatectl set-timezone "Asia/Shanghai"
 
@@ -276,7 +273,7 @@ jobs:
           for PKG in lucky luci-app-lucky tailscale luci-app-tailscale-community \
             openvpn-openssl luci-app-openvpn easytier luci-app-easytier \
             luci-app-homeproxy sing-box luci-app-dockerman luci-app-dockerman-compose \
-            luci-app-wifirelay quickfile luci-app-quickfile; do
+            luci-app-wifirelay luci-app-zmesh zmeshd zmesh-ctl quickfile luci-app-quickfile; do
             if grep -q "^CONFIG_PACKAGE_${PKG}=y" .config; then
               echo "plugin ${PKG}: on"
             else
@@ -311,6 +308,11 @@ jobs:
           echo "---------- luci-app-wifirelay 版本（纯脚本，relayd/WDS 无线中继） ----------"
           grep -m1 '^PKG_VERSION:=' ./package/luci-app-wifirelay/Makefile || \
             echo "::warning title=wifirelay 源码缺失::未找到 package/luci-app-wifirelay/Makefile"
+          echo "---------- luci-app-zmesh / zmesh 版本（无线 Mesh 组网，仓库根含两个包目录） ----------"
+          grep -m1 '^PKG_VERSION:=' ./package/zmesh/luci-app-zmesh/Makefile || \
+            echo "::warning title=zmesh 源码缺失::未找到 package/zmesh/luci-app-zmesh/Makefile"
+          grep -m1 '^PKG_VERSION:=' ./package/zmesh/zmesh/Makefile || \
+            echo "::warning title=zmesh 源码缺失::未找到 package/zmesh/zmesh/Makefile"
           echo "---------- luci-app-dockerman 源码（应为 feeds 自带 ucode 版，不再替换） ----------"
           #该包在 luci feed 里用 git 描述生成版本号，Makefile 没有 PKG_VERSION:=，只能查文件是否存在；
           #不同分支/镜像可能换过目录层级，直接全量 find 兜底，避免误报「源码缺失」
@@ -320,13 +322,6 @@ jobs:
           else
             echo "::warning title=dockerman 源码缺失::feeds/package 里未找到 luci-app-dockerman/Makefile"
           fi
-
-      - name: Prepare Rust Toolchain
-        if: ${{ !inputs.WRT_TEST }}
-        run: |
-          cd ./wrt/
-
-          $GITHUB_WORKSPACE/.github/scripts/prepare-rust.sh
 
       - name: Download Packages
         if: ${{ !inputs.WRT_TEST }}
@@ -361,7 +356,7 @@ jobs:
           for PKG in lucky luci-app-lucky tailscale luci-app-tailscale-community \
             openvpn-openssl luci-app-openvpn easytier luci-app-easytier \
             luci-app-homeproxy sing-box luci-app-dockerman luci-app-dockerman-compose \
-            luci-app-wifirelay quickfile luci-app-quickfile; do
+            luci-app-wifirelay luci-app-zmesh zmeshd zmesh-ctl quickfile luci-app-quickfile; do
             if grep -qE "^${PKG} " "$MANIFEST"; then
               echo "firmware ${PKG}: $(grep -E "^${PKG} " "$MANIFEST")"
             else
