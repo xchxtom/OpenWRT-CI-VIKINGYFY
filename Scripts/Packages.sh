@@ -453,6 +453,13 @@ MIGRATE_RUST_PACKAGE_HELPERS() {
 				-e "s|\$(TOPDIR)/feeds/packages/lang/rust/rust-values.mk|\$(TOPDIR)/include/rust-values.mk|g" \
 				-e '/^PKG_BUILD_DEPENDS:=rust\/host$/d' \
 				"$makefile"
+			#旧版 feeds rust-package.mk 不做离线限制，按旧接口写的第三方 Rust 包（如 quickfile）
+			#源码 tarball 不带 vendor/ + .cargo/config.toml；直接切到 core 的 include/rust-package.mk 后
+			#会被强制 --offline，报 "no matching package named `xxx` found ... offline mode"。
+			#保留 --locked，只去掉 --offline，让其按原来的方式在线解析 crates.io（Cargo.lock 仍锁定版本）。
+			if ! grep -Fq 'CARGO_PKG_ARGS' "$makefile"; then
+				sed -i '/^include \$(TOPDIR)\/include\/rust-package.mk$/a CARGO_PKG_ARGS:=$(filter-out --offline,$(CARGO_PKG_ARGS))' "$makefile"
+			fi
 		fi
 	done < <(find ./package -type f -name Makefile -print0)
 }
