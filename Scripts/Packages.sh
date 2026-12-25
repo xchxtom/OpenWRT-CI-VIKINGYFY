@@ -438,30 +438,32 @@ if [ $? -ne 0 ]; then
 	exit 1
 fi
 
-# Imported packages may still name the retired feed-local Rust helpers.
-# Rewrite those declarations to the current OpenWrt core helpers.
-# 上游 OpenWrt 已把 Rust 工具链迁到 tools/rust + include/rust-*.mk，
-# 第三方包若仍引用 feeds/packages/lang/rust/*.mk 会找不到文件/触发 host 构建冲突，
-# 统一改写为 include/ 下的新路径；PKG_BUILD_DEPENDS:=rust/host 由 tools/rust 隐式依赖接管。
+# Migrate both imported packages and the real feed directories behind package/feeds.
 MIGRATE_RUST_PACKAGE_HELPERS() {
 	local makefile
 	while IFS= read -r -d '' makefile; do
-		if grep -Fq 'feeds/packages/lang/rust/' "$makefile" || grep -Fxq 'PKG_BUILD_DEPENDS:=rust/host' "$makefile"; then
-			sed -i \
-				-e "s|\$(TOPDIR)/feeds/packages/lang/rust/rust-package.mk|\$(TOPDIR)/include/rust-package.mk|g" \
-				-e "s|\$(TOPDIR)/feeds/packages/lang/rust/rust-host-build.mk|\$(TOPDIR)/include/rust-host-build.mk|g" \
-				-e "s|\$(TOPDIR)/feeds/packages/lang/rust/rust-values.mk|\$(TOPDIR)/include/rust-values.mk|g" \
-				-e '/^PKG_BUILD_DEPENDS:=rust\/host$/d' \
-				"$makefile"
-			#旧版 feeds rust-package.mk 不做离线限制，按旧接口写的第三方 Rust 包（如 quickfile）
-			#源码 tarball 不带 vendor/ + .cargo/config.toml；直接切到 core 的 include/rust-package.mk 后
-			#会被强制 --offline，报 "no matching package named `xxx` found ... offline mode"。
-			#保留 --locked，只去掉 --offline，让其按原来的方式在线解析 crates.io（Cargo.lock 仍锁定版本）。
-			if ! grep -Fq 'CARGO_PKG_ARGS' "$makefile"; then
-				sed -i '/^include \$(TOPDIR)\/include\/rust-package.mk$/a CARGO_PKG_ARGS:=$(filter-out --offline,$(CARGO_PKG_ARGS))' "$makefile"
+		if grep -Fq 'feeds/packages/lang/rust/rust-package.mk' "$makefile"; then
+			# Dynamic Rust binaries also need the target libstd package at runtime.
+			sed -i "s/\$(RUST_ARCH_DEPENDS)/\$(RUST_PKG_DEPENDS)/g" "$makefile"
+			# In-tree sources with a lockfile but no vendor tree need registry access.
+			if [[ -f ${makefile%/*}/src/Cargo.lock && ! -d ${makefile%/*}/src/vendor ]] && ! grep -q '^CARGO_PKG_ARGS' "$makefile"; then
+				sed -i '/^include .*rust-package\.mk$/a CARGO_PKG_ARGS:=--locked' "$makefile"
+			fi
+			# Tarball sources without a vendor tree (e.g. quickfile) also need crates.io access:
+			# core include/rust-package.mk forces --offline, so drop it while keeping --locked.
+			if ! grep -q '^CARGO_PKG_ARGS' "$makefile"; then
+				sed -i '/^include .*rust-package\.mk$/a CARGO_PKG_ARGS:=$(filter-out --offline,$(CARGO_PKG_ARGS))' "$makefile"
 			fi
 		fi
-	done < <(find ./package -type f -name Makefile -print0)
+		sed -i \
+			-e "s|\$(TOPDIR)/feeds/packages/lang/rust/rust-package.mk|\$(TOPDIR)/include/rust-package.mk|g" \
+			-e "s|\$(TOPDIR)/feeds/packages/lang/rust/rust-host-build.mk|\$(TOPDIR)/include/rust-host-build.mk|g" \
+			-e "s|\$(TOPDIR)/feeds/packages/lang/rust/rust-values.mk|\$(TOPDIR)/include/rust-values.mk|g" \
+			-e '/^PKG_BUILD_DEPENDS:=rust\/host$/d' \
+			-e 's|^PKG_BUILD_DEPENDS:=rust/host[[:blank:]]\+|PKG_BUILD_DEPENDS:=|' \
+			"$makefile"
+	done < <(find ./package ./feeds -type f -name Makefile -exec grep -lZF \
+		-e 'feeds/packages/lang/rust/' -e 'PKG_BUILD_DEPENDS:=rust/host' {} +)
 }
 MIGRATE_RUST_PACKAGE_HELPERS
 
